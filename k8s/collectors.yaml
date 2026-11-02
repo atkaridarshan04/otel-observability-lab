@@ -257,9 +257,12 @@ spec:
           receivers: [otlp]
           processors: [memory_limiter, filter/noise]
           exporters: [span_metrics]
+        # resource/gateway here too, or span metrics carry a different
+        # resource than the app's own metrics and remote_write produces TWO
+        # target_info series per pod - which breaks every target_info join.
         metrics/spanmetrics:
           receivers: [span_metrics]
-          processors: [batch]
+          processors: [resource/gateway, batch]
           exporters: [prometheus_remote_write]
         metrics:
           receivers: [otlp]
