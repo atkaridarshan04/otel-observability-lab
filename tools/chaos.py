@@ -183,7 +183,10 @@ def cmd_observe(window: int = 180) -> None:
     print("\n-- 4. A REPRESENTATIVE TRACE --")
     now = int(time.time())
     trace = None
-    for q in ('{ status = error }', '{ duration > 900ms }', '{ name = "POST /checkout" }'):
+    # 5xx first, not `status = error`: httpx marks CLIENT spans as errors on any
+    # 4xx, so a plain error query mostly returns ordinary declined cards.
+    for q in ('{ span.http.status_code >= 500 }', '{ duration > 900ms }',
+              '{ name = "POST /checkout" }'):
         u = f"{TEMPO}/api/search?" + urllib.parse.urlencode(
             {"q": q, "limit": 1, "start": now - window, "end": now})
         res = (get(u) or {}).get("traces") or []
@@ -211,7 +214,8 @@ def cmd_observe(window: int = 180) -> None:
             for st, svc, name, dur, status in rows[:18]:
                 off = (st - t0) / 1e6
                 bar = " " * int(off / span * 34) + "#" * max(1, int(dur / span * 34))
-                flag = " ERROR" if status == 2 else ""
+                # Tempo's JSON gives the enum name, not its number.
+                flag = " ERROR" if status in (2, "STATUS_CODE_ERROR") else ""
                 print(f"  {svc:<10}{name:<26}|{bar:<34}|{dur:8.1f}ms{flag}")
 
     # ---- 5. the actual log lines -----------------------------------------
