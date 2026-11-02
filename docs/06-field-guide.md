@@ -17,7 +17,7 @@ The fastest diagnosis is pattern recognition. The five signal columns distinguis
 
 | # | Failure | Scenario | Errors | p50 | p99 | In-flight | Where errors appear |
 |---|---|---|---|---|---|---|---|
-| 1 | **Pool exhaustion** | `pool-exhaustion` | high | **normal** | **catastrophic** | **climbing** | timeouts upstream |
+| 1 | **Pool exhaustion** | `pool-exhaustion` | high | **normal at first**, then near the timeout | **catastrophic** | **higher than its callers'** | timeouts upstream |
 | 2 | **Cascading timeout** | `cascading-timeout` | high | normal | **pinned near timeout** | mild | *upstream* of the cause |
 | 3 | **Retry storm** | `retry-storm` | high | up | up | up | dependency load > caller load |
 | 4 | **Memory leak / OOM** | `memory-leak` | bursty | normal | normal | — | connection refused, process restarts |
@@ -79,6 +79,8 @@ Every comparison below is against this:
 ```
 
 **The tell:** `p50` is *normal* while `p99` is 10 seconds, and in-flight requests climb into the hundreds. Requests either get a connection immediately (fast) or queue behind one (forever). An average over those two populations is meaningless.
+
+**That p50 is an early reading.** `observe` aggregates over 3 minutes, and this capture was taken while that window still held mostly pre-incident traffic. Re-measured on a 30s window, p50 jumps to ~5s (orders' timeout) within the first 30 seconds. On the 3-minute window it reads ~80ms for the first ~90 seconds, then catches up. The lesson generalises: **a long aggregation window makes a fresh incident look healthy.** In a later run, inventory's in-flight peaked at 15 rather than 174. With one connection it drains only ~2.6 req/s, so the pile-up depends on how much traffic arrives. What reproduces every time is in-flight at inventory exceeding its callers', plus the server span outliving the client's timeout in the trace below.
 
 Note inventory reports **0% errors**. It is not failing. It is answering, slowly, and the errors surface in `orders` as timeouts.
 
@@ -144,7 +146,7 @@ http=502
 
 **Diagnostic rule: errors propagate upward, so look for the *earliest* rise, not the largest.** The loudest service is usually the furthest from the cause.
 
-**How to tell it from pool exhaustion:** here p99 pins near the timeout (orders' 5s, which shows up as ~7.4s in the bucketed p99) and in-flight stays modest. In pool exhaustion p99 runs *past* any timeout and in-flight climbs without bound.
+**How to tell it from pool exhaustion:** here p99 pins near the timeout (orders' 5s, which shows up as ~7.4s in the bucketed p99) and in-flight stays modest. In pool exhaustion the broken service's own p99 runs *past* any timeout and its in-flight count exceeds its callers', because abandoned requests keep queueing.
 
 ---
 
