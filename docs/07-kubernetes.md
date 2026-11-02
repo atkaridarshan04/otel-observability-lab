@@ -249,6 +249,8 @@ docker network inspect kind -f '{{range .IPAM.Config}}{{.Gateway}} {{end}}'
 
 **5. zsh ate `:latest`.** `kind load docker-image "$img:latest"` silently became `lab-ordersatest`, because `:l` is zsh's lowercase parameter modifier. Use `"${img}:latest"`.
 
+**6. Every pipeline that exports metrics needs the same resource processors.** The span-metrics pipeline originally skipped `resource/gateway`, so span metrics described a slightly different resource than the app's own metrics. `remote_write` then produced two `target_info` series per pod, and the `target_info` join above failed with `found duplicate series` — the same message as trap 4, for a different reason. Check with `count by (job, instance) (target_info) > 1`.
+
 ## Production notes this lab simplifies
 
 **Node-local agent routing.** The `Instrumentation` points at the agent's *Service*, which load-balances across all agents and defeats node-locality. The real pattern uses the downward API:
