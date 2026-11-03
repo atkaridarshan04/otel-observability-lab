@@ -45,29 +45,33 @@ groups:
   # SLI that counts them burns error budget every time a customer mistypes a
   # card number. This is the Phase 1 instrumentation decision finally cashing in:
   # the distinction had to exist in the spans before it could exist here.
+  #
+  # `or vector(0)` on the numerator: until the first 5xx there is no 5xx series
+  # at all, so the bare sum is EMPTY rather than 0 and every rule built on it -
+  # burn rate, budget remaining, the dashboard - silently has no data.
   # ---------------------------------------------------------------------------
   - name: slo_checkout_availability
     interval: 15s
     rules:
       - record: slo:checkout_availability:error_ratio1m
         expr: |
-          sum(rate(http_server_duration_milliseconds_count{job="shop/gateway",http_status_code=~"5.."}[1m]))
+          (sum(rate(http_server_duration_milliseconds_count{job="shop/gateway",http_status_code=~"5.."}[1m])) or vector(0))
           / clamp_min(sum(rate(http_server_duration_milliseconds_count{job="shop/gateway"}[1m])), 0.001)
       - record: slo:checkout_availability:error_ratio5m
         expr: |
-          sum(rate(http_server_duration_milliseconds_count{job="shop/gateway",http_status_code=~"5.."}[5m]))
+          (sum(rate(http_server_duration_milliseconds_count{job="shop/gateway",http_status_code=~"5.."}[5m])) or vector(0))
           / clamp_min(sum(rate(http_server_duration_milliseconds_count{job="shop/gateway"}[5m])), 0.001)
       - record: slo:checkout_availability:error_ratio30m
         expr: |
-          sum(rate(http_server_duration_milliseconds_count{job="shop/gateway",http_status_code=~"5.."}[30m]))
+          (sum(rate(http_server_duration_milliseconds_count{job="shop/gateway",http_status_code=~"5.."}[30m])) or vector(0))
           / clamp_min(sum(rate(http_server_duration_milliseconds_count{job="shop/gateway"}[30m])), 0.001)
       - record: slo:checkout_availability:error_ratio1h
         expr: |
-          sum(rate(http_server_duration_milliseconds_count{job="shop/gateway",http_status_code=~"5.."}[1h]))
+          (sum(rate(http_server_duration_milliseconds_count{job="shop/gateway",http_status_code=~"5.."}[1h])) or vector(0))
           / clamp_min(sum(rate(http_server_duration_milliseconds_count{job="shop/gateway"}[1h])), 0.001)
       - record: slo:checkout_availability:error_ratio6h
         expr: |
-          sum(rate(http_server_duration_milliseconds_count{job="shop/gateway",http_status_code=~"5.."}[6h]))
+          (sum(rate(http_server_duration_milliseconds_count{job="shop/gateway",http_status_code=~"5.."}[6h])) or vector(0))
           / clamp_min(sum(rate(http_server_duration_milliseconds_count{job="shop/gateway"}[6h])), 0.001)
 
       # Burn rate: how many times faster than "just exactly exhausting the
