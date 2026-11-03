@@ -36,6 +36,16 @@ route:
   repeat_interval: 4h
 
   routes:
+    # Child routes are tried in order and the FIRST match wins (unless it sets
+    # `continue: true`), so this one must come before the severity routes -
+    # every collector alert also carries a severity and would be caught there.
+    #
+    # Collector problems route to the platform team rather than to whoever owns
+    # the service whose telemetry went missing.
+    - matchers: [component = "collector"]
+      receiver: platform
+      group_wait: 10s
+
     # Pages go to the on-call path with a shorter group_wait: when something is
     # actually broken, 10 seconds of batching is 10 seconds of outage.
     - matchers: [severity = "page"]
@@ -52,12 +62,6 @@ route:
       group_interval: 10m
       repeat_interval: 12h
 
-    # Collector problems route to the platform team rather than to whoever owns
-    # the service whose telemetry went missing.
-    - matchers: [component = "collector"]
-      receiver: platform
-      group_wait: 10s
-
 # ---------------------------------------------------------------------------
 # INHIBITION: suppress an alert when a more important one already explains it.
 #
@@ -73,8 +77,12 @@ inhibit_rules:
 
   # Any page about an SLO suppresses tickets about the same SLO. You are
   # already looking.
-  - source_matchers: [severity = "page"]
-    target_matchers: [severity = "ticket"]
+  #
+  # The `slo =~ ".+"` matchers are load-bearing: a label missing from both
+  # alerts counts as equal, so without them a collector page (no slo label)
+  # would also silence every unrelated ticket that has no slo label either.
+  - source_matchers: [severity = "page", slo =~ ".+"]
+    target_matchers: [severity = "ticket", slo =~ ".+"]
     equal: [slo]
 
   # The important one. If the collector is dropping spans, every SLO number is

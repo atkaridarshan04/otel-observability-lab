@@ -112,7 +112,7 @@ group_interval: 1m     # minimum gap between updates for a group
 repeat_interval: 4h    # re-notify an unchanged firing group this often
 ```
 
-**Routing** sends different severities down different paths — pages get a 5s `group_wait` because batching an outage is batching downtime; tickets get a 1m wait and a 12h repeat because nothing in them justifies interrupting a human.
+**Routing** sends different severities down different paths — pages get a 5s `group_wait` because batching an outage is batching downtime; tickets get a 1m wait and a 12h repeat because nothing in them justifies interrupting a human. Collector alerts go to the platform team instead. Child routes are tried in order and the first match wins, so that route has to come first: every collector alert also carries a severity.
 
 **Inhibition** suppresses an alert when a more important one already explains it:
 
@@ -120,6 +120,12 @@ repeat_interval: 4h    # re-notify an unchanged firing group this often
 inhibit_rules:
   - source_matchers: [alertname = "CheckoutErrorBudgetBurnFast"]
     target_matchers: [alertname = "CheckoutErrorBudgetBurnSlow"]
+    equal: [slo]
+
+  # A page about an SLO silences tickets about the same SLO. The slo =~ ".+"
+  # matchers matter: a label missing from both alerts counts as equal.
+  - source_matchers: [severity = "page", slo =~ ".+"]
+    target_matchers: [severity = "ticket", slo =~ ".+"]
     equal: [slo]
 
   # The important one: if the collector is dropping spans, every SLO number is
