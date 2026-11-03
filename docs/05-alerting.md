@@ -2,9 +2,9 @@
 
 Stack added: **Alertmanager**, plus an `alertsink` service standing in for PagerDuty or Slack so you can read the actual payload a page would carry.
 
-This is the phase where the Phase 1 decision to keep `402 card declined` distinct from `503 processor unreachable` finally pays for itself. That distinction could not have been added later.
-
 Alertmanager: <http://localhost:9093> · SLO dashboard: <http://localhost:3000/d/slo-overview> · `docker compose logs -f alertsink`
+
+This is the phase where the Phase 1 decision to keep `402 card declined` distinct from `503 processor unreachable` finally pays for itself. That distinction could not have been added later.
 
 ## Cause-based alerting, and why it fails
 
@@ -79,6 +79,8 @@ The standard tiers:
 | page | 1h | 5m | 14.4 | 2% |
 | page | 6h | 30m | 6 | 5% |
 | ticket | 3d | 6h | 1 | 10% |
+
+This lab implements the two page tiers. The 3d ticket tier needs days of data before it means anything.
 
 ### The short window, demonstrated
 
@@ -169,6 +171,9 @@ Every alert carries a **runbook link** and a **dashboard link**. An alert that s
 | `TelemetryQueueFilling` | page | You are about to be blind |
 | `TelemetryExportFailing` | ticket | Backend struggling, queue retrying |
 | `CollectorDown` | page | You are blind |
+| `PrometheusTargetDown` | ticket | A scrape target unreachable for 5 minutes |
+
+The `Lab*` variants of the two fast-burn alerts are covered under [Lab-compressed windows](#lab-compressed-windows).
 
 Telemetry alerts are cause-based, and earn the exception: they do not describe an unhealthy system, they describe **you being unable to see**. The test for whether a cause-based alert deserves to page is *does the symptom alert still work if this is broken?* For telemetry loss, the answer is no.
 
@@ -182,9 +187,32 @@ Written down in `platform-alerts.yml`, because the absences are as much a design
 - **Disk low, pod restarted, OOMKilled** — ticket-worthy. They page only when they cause a user-visible symptom, and at that point the SLO burn alert fires anyway, for every cause including the unpredicted ones.
 - **Per-service latency** — if `payments` is slow but checkout still meets its SLO, nothing is wrong from the user's point of view.
 
+## Traps we hit
+
+**Prometheus normalises `le` label values, and the exposition endpoint lies to you.** The collector exposes `le="500"`; Prometheus stores `le="500.0"`. A selector copied from `/metrics` matches **nothing** — and the rule still reports `health: "ok"`, because an empty result is not an error. Our entire latency SLO silently produced no data until we checked:
+
+```bash
+curl -s localhost:9090/api/v1/label/le/values
+```
+
+Always verify a recording rule actually produces a series. `health: ok` only means it did not error.
+
+**Rules evaluate on their own schedule.** More than once we queried a recorded series immediately after a change, saw nothing, and started debugging something that was fine. Recording rules run on `interval` (15s here), and alerts additionally wait out their `for:` duration in `PENDING`. Give it a cycle before concluding anything.
+
+## Exercises
+
+1. **Fire a page yourself.** Set `PAYMENTS_FAILURE_RATE=0.35`, `docker compose up -d payments`, and watch `docker compose logs -f alertsink`. Then set it back to `0.0` and watch RESOLVED arrive.
+2. **Watch the two windows diverge.** Open the SLO dashboard's multi-window panel during that exercise. The short line spikes and recovers; the long line lags. That gap is the whole design.
+3. **Break the SLI deliberately.** Change `5..` to `[45]..` in `slo-recording.yml` so 402s count, reload Prometheus, and watch the budget drain from ordinary declined cards.
+4. **Prove inhibition works.** Make `TelemetryDataLoss` fire (drop `memory_limiter` to `limit_percentage: 1`) and confirm the SLO alerts get suppressed in Alertmanager.
+5. **Trigger OrdersStopped.** Stop the `orders` service but leave the gateway running. Note that it pages for a reason no HTTP metric would reveal.
+6. **Write one runbook.** Pick an alert and write what *you* would want to read at 3am. That is the real test of an alert's design.
+
 ---
 
 ## Runbooks
+
+Every alert's `runbook` annotation links to its section here.
 
 ### CheckoutErrorBudgetBurnFast
 
@@ -206,7 +234,7 @@ Lower rate, sustained. Not an outage; still spending budget faster than the peri
 
 ### CheckoutLatencyBudgetBurnFast
 
-More than 1.44% of checkouts are slower than 500ms.
+More than 14.4% of checkouts are slower than 500ms: 14.4× the 1% latency budget.
 
 1. [Service detail](http://localhost:3000/d/service-detail) — compare p95 per service to find the slow hop.
 2. Check **Outbound p95 by target** on the slow service; latency usually arrives from downstream.
@@ -259,23 +287,4 @@ The backend is accepting data more slowly than it arrives. This is the warning b
 
 ---
 
-## Two traps worth your time
-
-**Prometheus normalises `le` label values, and the exposition endpoint lies to you.** The collector exposes `le="500"`; Prometheus stores `le="500.0"`. A selector copied from `/metrics` matches **nothing** — and the rule still reports `health: "ok"`, because an empty result is not an error. Our entire latency SLO silently produced no data until we checked:
-
-```bash
-curl -s localhost:9090/api/v1/label/le/values
-```
-
-Always verify a recording rule actually produces a series. `health: ok` only means it did not error.
-
-**Rules evaluate on their own schedule.** More than once we queried a recorded series immediately after a change, saw nothing, and started debugging something that was fine. Recording rules run on `interval` (15s here), and alerts additionally wait out their `for:` duration in `PENDING`. Give it a cycle before concluding anything.
-
-## Exercises
-
-1. **Fire a page yourself.** Set `PAYMENTS_FAILURE_RATE=0.35`, `docker compose up -d payments`, and watch `docker compose logs -f alertsink`. Then set it back to `0.0` and watch RESOLVED arrive.
-2. **Watch the two windows diverge.** Open the SLO dashboard's multi-window panel during that exercise. The short line spikes and recovers; the long line lags. That gap is the whole design.
-3. **Break the SLI deliberately.** Change `5..` to `[45]..` in `slo-recording.yml` so 402s count, reload Prometheus, and watch the budget drain from ordinary declined cards.
-4. **Prove inhibition works.** Make `TelemetryDataLoss` fire (drop `memory_limiter` to `limit_percentage: 1`) and confirm the SLO alerts get suppressed in Alertmanager.
-5. **Trigger OrdersStopped.** Stop the `orders` service but leave the gateway running. Note that it pages for a reason no HTTP metric would reveal.
-6. **Write one runbook.** Pick an alert and write what *you* would want to read at 3am. That is the real test of an alert's design.
+Next: [Phase 6 — Break it on purpose](06-field-guide.md)

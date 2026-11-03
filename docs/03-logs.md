@@ -171,9 +171,9 @@ Regenerate after editing:
 python3 tools/gen_dashboards.py && docker compose -f lab/docker-compose.yml restart grafana
 ```
 
-## A trap that generalises
+## Traps we hit
 
-Phase 1 established that the collector reads its config once at startup. **Grafana does exactly the same with provisioning**, and we hit it again: edited `datasources.yaml`, ran `docker compose up -d grafana`, and compose declined to recreate a container whose definition had not changed. The Loki datasource simply never appeared — no error, just two datasources where three were expected.
+**Provisioned config is read once, too.** Phase 1 established that the collector reads its config once at startup. **Grafana does exactly the same with provisioning**, and we hit it again: edited `datasources.yaml`, ran `docker compose up -d grafana`, and compose declined to recreate a container whose definition had not changed. The Loki datasource simply never appeared — no error, just two datasources where three were expected.
 
 The general rule for this lab: **after editing any bind-mounted config, `restart` the container that reads it.** `up -d` is not enough.
 
@@ -190,3 +190,7 @@ docker compose restart prometheus                # after prometheus.yml (or /-/r
 3. **Break correlation on purpose.** Remove `trace_id` from `TraceContextJSONFormatter`, rebuild, and watch the Tempo→Loki link return nothing. The logs are still there and still perfectly readable, and they are now useless for an incident.
 4. **Find the cardinality landmine.** Set `ignore_defaults: false` in `loki.yaml`, restart Loki, then check `/loki/api/v1/labels`. Count the labels. Restart a service a few times and watch `service_instance_id` accumulate values.
 5. **Measure the noise you removed.** Set `httpx` back to INFO and compare `sum(rate({service_namespace="shop"}[1m]))` before and after. That multiple is what logging-what-you-trace costs.
+
+---
+
+Next: [Phase 4 — The Collector in depth](04-collector.md)

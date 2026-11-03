@@ -1,10 +1,10 @@
 # Phase 2 — Metrics
 
-Stack added: **Prometheus**. The collector now re-exposes everything it receives in Prometheus format, and Prometheus scrapes *the collector*.
+Stack added: **Prometheus**, plus a provisioned **RED overview** dashboard in Grafana. The collector now re-exposes everything it receives in Prometheus format, and Prometheus scrapes *the collector*.
+
+Prometheus: <http://localhost:9090>
 
 That direction change is worth a moment. The applications push OTLP to the collector. Prometheus pulls from the collector. **No application has a `/metrics` endpoint, a Prometheus client library, or any knowledge that Prometheus exists.** The collector is the adapter between a push protocol and a pull system, which is why swapping Prometheus for Mimir, Thanos or a vendor is a config change rather than a fleet redeploy.
-
-Grafana now ships a provisioned **RED overview** dashboard. Prometheus is on <http://localhost:9090>.
 
 ## The four instrument types
 
@@ -146,7 +146,7 @@ sum by (reason) (rate(orders_rejected_total[1m]))
 
 A deploy that silently rejects every enterprise order leaves every HTTP metric perfectly green. `orders_rejected_total` is split by reason so a fraud-rule misfire, a payment outage and a genuine stockout are three different lines rather than one undifferentiated number.
 
-## Four traps we hit building this
+## Traps we hit
 
 **The collector's self-telemetry address moved and defaults to localhost.** `service.telemetry.metrics.address` was deprecated in collector v0.123.0 and is now *ignored*. The replacement is a `readers` block, and the default bind is `127.0.0.1:8888` — unreachable from another container. On Docker or Kubernetes you must set `host: '0.0.0.0'` explicitly or Prometheus scrapes nothing:
 
@@ -184,7 +184,7 @@ a / b                                  ratios — error rate = errors / total
 Two things that trip people up constantly:
 
 - The range in `rate(x[1m])` must cover **at least four scrape intervals**, or you get gaps and noise. We scrape every 5s, so `[1m]` is comfortable.
-- The `job` label here is `shop/orders`, not `orders`. The collector derives it from `service.namespace` + `service.name`, which is set via `OTEL_RESOURCE_ATTRIBUTES`.
+- The `job` label here is `shop/orders`, not `orders`. The collector derives it from `service.namespace` + `service.name`, set via `OTEL_RESOURCE_ATTRIBUTES` and `OTEL_SERVICE_NAME` respectively.
 
 ## Exercises
 
@@ -192,5 +192,9 @@ Two things that trip people up constantly:
 2. **Follow an exemplar.** Open the RED dashboard, find a dot on the Duration panel, click it, and land in Tempo on that exact request.
 3. **Starve your exemplars.** Set `OTEL_TRACES_SAMPLER_ARG=0.01` and watch the exemplar dots mostly vanish — sampling and exemplars are coupled.
 4. **Prove you cannot average percentiles.** Chart `histogram_quantile(0.95, sum by (le) (...))` against `avg(histogram_quantile(0.95, ...))` on one panel and watch them disagree.
-5. **Switch to delta temporality.** Set `OTEL_METRICS_TEMPORALITY=delta` in `.env`, recreate, and watch the counters in Prometheus become nonsense. Then read up on the `deltatocumulative` processor, which Phase 4 covers.
+5. **Switch to delta temporality.** Set `OTEL_METRICS_TEMPORALITY=delta` in `.env`, recreate, and watch the counters in Prometheus become nonsense. Then read up on the collector's `deltatocumulative` processor, which is what a delta pipeline into Prometheus would need.
 6. **Find a metric nobody is using.** Every series costs money forever. Pick one from `/tsdb-status` and justify its existence or delete it.
+
+---
+
+Next: [Phase 3 — Logs](03-logs.md)

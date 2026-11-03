@@ -1,5 +1,7 @@
 # Phase 0 — The mental model
 
+Stack: the app plus a single collector printing to stdout. No backend, no UI.
+
 Everything in this course hangs off a small number of ideas. Get these right and the YAML is just typing; get them wrong and no amount of tooling helps.
 
 ## 1. Monitoring answers known questions. Observability answers new ones.
@@ -121,7 +123,7 @@ The healthy pattern: platform ships auto-instrumentation plus a thin internal he
 
 ---
 
-## Exercise
+## Exercises
 
 Run the lab with `OTEL_ENABLED=false`, confirm the app works and produces nothing. Flip to `true`, recreate, and read the raw OTLP in the collector's stdout. Find, by eye:
 
@@ -137,7 +139,7 @@ When you can do all five from raw stdout, the UIs in later phases stop being mag
 
 ## What Phase 0 actually produced
 
-Reconstructed with `tools/waterfall.py` from nothing but the collector's stdout — no Tempo, no UI, and no OpenTelemetry import anywhere in `app/`:
+Reconstructed with `tools/waterfall.py` from nothing but the collector's stdout — no Tempo, no UI, and no OpenTelemetry import anywhere in `app/`. The ASGI `http send` / `http receive` spans are left out below, which is why 14 rows stand for 29 spans:
 
 ```text
 trace 9cab0b4fb3e9501bddf902dc3ba3a920   29 spans   5 services   89.8ms total
@@ -169,3 +171,7 @@ Five things worth staring at:
 **Context crossed four process boundaries** on nothing but the `traceparent` header. Nothing in the app arranged for that.
 
 **There is already noise.** Those `http receive` / `http send` spans are ASGI protocol events — real, but useless for debugging, and in production they'd be a meaningful fraction of your spend. Dropping them is a *collector* concern, not an application one, and we do exactly that in Phase 4. Noticing that telemetry has a cost, this early, is the right instinct.
+
+---
+
+Next: [Phase 1 — Tracing](01-tracing.md)

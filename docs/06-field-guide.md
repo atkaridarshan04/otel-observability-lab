@@ -13,18 +13,18 @@ python3 tools/chaos.py stop
 
 ## Signature table — diagnose by shape
 
-The fastest diagnosis is pattern recognition. These five columns distinguish every scenario below.
+The fastest diagnosis is pattern recognition. The five signal columns distinguish every scenario below. Rows are numbered to match the sections, and the scenario column is the name to pass to `chaos.py start`.
 
-| Failure | Errors | p50 | p99 | In-flight | Where errors appear |
-|---|---|---|---|---|---|
-| **Downstream latency** | none | **up** | up | flat | nowhere |
-| **Cascading timeout** | high | normal | **pinned at timeout** | mild | *upstream* of the cause |
-| **Dependency failing** | high | normal | normal | flat | at the failing service |
-| **Dependency down** | high | **fast** | fast | flat | connection-refused, no server span |
-| **Slow query** | none | normal | **up** | mild | nowhere (bimodal) |
-| **Pool exhaustion** | high | **normal** | **catastrophic** | **climbing** | timeouts upstream |
-| **Retry storm** | high | up | up | up | dependency load > caller load |
-| **Memory leak / OOM** | bursty | normal | normal | — | connection refused, process restarts |
+| # | Failure | Scenario | Errors | p50 | p99 | In-flight | Where errors appear |
+|---|---|---|---|---|---|---|---|
+| 1 | **Pool exhaustion** | `pool-exhaustion` | high | **normal** | **catastrophic** | **climbing** | timeouts upstream |
+| 2 | **Cascading timeout** | `cascading-timeout` | high | normal | **pinned near timeout** | mild | *upstream* of the cause |
+| 3 | **Retry storm** | `retry-storm` | high | up | up | up | dependency load > caller load |
+| 4 | **Memory leak / OOM** | `memory-leak` | bursty | normal | normal | — | connection refused, process restarts |
+| 5 | **Downstream latency** | `downstream-latency` | none | **up** | up | flat | nowhere |
+| 6 | **Dependency down** | `dependency-down` | high | **fast** | fast | flat | connection-refused, no server span |
+| 7 | **Slow query** | `slow-query` | none | normal | **up** | mild | nowhere (bimodal) |
+| 8 | **Dependency failing** | `dependency-failing` | high | normal | normal | flat | at the failing service |
 
 The two most confusing rows are **cascading timeout** and **pool exhaustion**, because in both the service that is actually broken reports **zero errors**.
 
@@ -63,7 +63,7 @@ Every comparison below is against this:
   checkout error rate :    19.82 %
   checkout p50        :     81.9 ms      <- barely moved
   checkout p99        :   7348.7 ms      <- catastrophic
-  budget remaining    :   -8.533         <- budget overspent 8x over
+  budget remaining    :   -8.533         <- overspent by 8.5x the whole budget
   burn rate (1h)      :    12.53x
 
   service               req/s    5xx%    p50 ms    p99 ms
@@ -144,7 +144,7 @@ http=502
 
 **Diagnostic rule: errors propagate upward, so look for the *earliest* rise, not the largest.** The loudest service is usually the furthest from the cause.
 
-**How to tell it from pool exhaustion:** here p99 pins at exactly the timeout value (5s/7.4s) and in-flight stays modest. In pool exhaustion p99 runs *past* any timeout and in-flight climbs without bound.
+**How to tell it from pool exhaustion:** here p99 pins near the timeout (orders' 5s, which shows up as ~7.4s in the bucketed p99) and in-flight stays modest. In pool exhaustion p99 runs *past* any timeout and in-flight climbs without bound.
 
 ---
 
@@ -260,3 +260,7 @@ It also shows tail sampling adapting: the keep-rate rose from 15.4% to 27.3% bec
 4. **Find the cancellation bug.** In the pool-exhaustion trace, inventory worked 28s on a request abandoned at 5s. Make orders propagate cancellation and watch in-flight stop climbing.
 5. **Write the missing alert.** Nothing currently pages on in-flight requests climbing. Should it? Write the rule, then argue against it using Phase 5's reasoning.
 6. **Break something not on this list.** Stop Redis. Stop Postgres. Stop the collector. Predict the signature first, then check.
+
+---
+
+Next: [Phase 7 — Lift to Kubernetes](07-kubernetes.md)

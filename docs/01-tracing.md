@@ -2,9 +2,9 @@
 
 Stack added: **Tempo** (trace storage) and **Grafana** (the UI). The collector now fans traces out to both Tempo and stdout.
 
-Note what did *not* change to add a tracing backend: no application code, no image rebuild, no SDK setting. The services still send OTLP to the collector and have no idea Tempo exists. That indirection is the collector earning its keep for the first time.
+Grafana: <http://localhost:3000> (anonymous admin, lab only) · Tempo API: <http://localhost:3200>
 
-Grafana: <http://localhost:3000> (anonymous admin, lab only). Tempo's API is on <http://localhost:3200> if you prefer curl.
+Note what did *not* change to add a tracing backend: no application code, no image rebuild, no SDK setting. The services still send OTLP to the collector and have no idea Tempo exists. That indirection is the collector earning its keep for the first time.
 
 ## What a span actually is
 
@@ -38,7 +38,7 @@ Every span records the **InstrumentationScope** that emitted it. That turns an a
   +  61.6ms  orders     INSERT                         0.46ms  [asyncpg]
 ```
 
-Twenty-nine of those thirty spans came from `fastapi`, `httpx`, `redis` and `asyncpg` instrumentation that nobody wrote. One came from `otelkit` — a developer's deliberate choice. That ratio is the 80/20 split, made concrete.
+The ASGI `http send` / `http receive` spans are omitted above. Twenty-nine of the trace's thirty spans came from `fastapi`, `httpx`, `redis` and `asyncpg` instrumentation that nobody wrote. One came from `otelkit` — a developer's deliberate choice. That ratio is the 80/20 split, made concrete.
 
 ## The 20%: what developers actually add
 
@@ -165,7 +165,7 @@ mean of blended population: 3.36ms
 
 One endpoint, two populations, and the blended average describes neither of them. The gap is modest here only because Postgres is local and unloaded; set `INVENTORY_SLOW_QUERY_MS=400` and it becomes a chasm. This is the argument for histograms over averages that Phase 2 builds on, and the reason `cache.hit` is the highest-value attribute in the whole service.
 
-## Two traps we hit building this
+## Traps we hit
 
 **The collector reads its config once, at startup.** The config is a bind mount, so editing it on disk changes nothing in the running process, and `docker compose up -d` won't recreate a container whose *compose definition* didn't change. Symptom: a new exporter silently absent. Diagnose it by asking the collector what it actually loaded:
 
@@ -187,3 +187,7 @@ If your exporter isn't in that list, it isn't running, no matter what the file s
 3. **Feel head sampling's flaw.** Set `OTEL_TRACES_SAMPLER=parentbased_traceidratio` and `OTEL_TRACES_SAMPLER_ARG=0.05` in `lab/.env`, recreate, let traffic run, then try to find a 403 rejection. Most are gone. Now imagine that during an incident.
 4. **Prove the service graph comes from span kinds.** Open Grafana's Service Graph for Tempo and map each edge back to a CLIENT/SERVER span pair.
 5. **Read raw OTLP again.** Set the collector's debug `verbosity` back to `detailed`, restart it, and run `tools/waterfall.py`. Confirm the `fraud.check` span appears with `otelkit` as its scope.
+
+---
+
+Next: [Phase 2 — Metrics](02-metrics.md)

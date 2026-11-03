@@ -101,7 +101,7 @@ PYTHONPATH=/otel-auto-instrumentation-python/opentelemetry/instrumentation/auto_
 
 Note the mechanism: the Operator puts the SDK on `PYTHONPATH` rather than wrapping the entrypoint, so the container command is untouched and `opentelemetry-instrument` is never invoked. **These are the identical images Compose uses.** Nothing was rebuilt.
 
-Valid annotations: `inject-java`, `inject-python`, `inject-nodejs`, `inject-dotnet`, `inject-go`, `inject-sdk` (Deno).
+Other languages use their own annotation (`inject-java`, `inject-nodejs`, `inject-dotnet`, `inject-go`, …). `inject-sdk` injects only the `OTEL_*` env vars, for apps that bundle their own SDK.
 
 ### Ordering is a real footgun
 
@@ -222,7 +222,7 @@ http_server_duration_milliseconds_count
   * on (job, instance) group_left(k8s_node_name) target_info
 ```
 
-## Five traps, all of which cost real time
+## Traps we hit
 
 **1. OTLP ports are not interchangeable.** The Operator's Python default protocol is `http/protobuf`, and our `Instrumentation` pointed at **4317** (gRPC). Result:
 
@@ -272,3 +272,7 @@ exporter:
 5. **Add tolerations** so the agent DaemonSet also covers the control-plane node.
 6. **Fix the label collision.** Change the cluster's `service.namespace` to `shop-kind` and make the `target_info` join work.
 7. **Run a Phase 6 scenario here.** Set `PAYMENTS_FAILURE_RATE=0.4` on the Deployment and confirm the same signature appears — now with pod and node attribution the Compose version could not provide.
+
+---
+
+Back to the [course overview](../README.md#the-course)

@@ -169,7 +169,7 @@ Then we set `PAYMENTS_FAILURE_RATE=0.30` and measured over 120 seconds:
 overall kept: 27.3%   (up from 15.4% — because errors are never dropped)
 ```
 
-Successes thinned to the 20% baseline. Errors kept essentially in full. **A head sampler at 20% would have kept about 18 of those 92 errors and silently discarded 73** — before anyone knew there was an incident.
+Successes thinned to the 20% baseline. Errors kept essentially in full. **A head sampler at 20% would have kept about 18 of those 92 errors and silently discarded 74** — before anyone knew there was an incident.
 
 That the overall keep-rate *rises* during an incident is the signature of a healthy tail-sampling config. If your keep-rate stays flat during an outage, your policies are not matching.
 
@@ -260,7 +260,7 @@ sum(rate(otelcol_exporter_sent_spans{exporter="otlp/tempo"}[2m]))
 
 Note the `tier` label — it comes from the Prometheus scrape config, and knowing *which* tier is refusing changes what you do about it.
 
-## Two more traps
+## Traps we hit
 
 **Distroless images plus Docker named volumes.** The collector image runs as UID 10001 and contains no shell. Docker creates named volumes root-owned, so the persistent queue failed with `permission denied` and the gateway refused to start **entirely** — one misconfigured exporter takes down the whole process, not just that exporter. Kubernetes solves this declaratively with `securityContext.fsGroup`; Compose has no equivalent, so this lab chowns in a one-shot init container.
 
@@ -271,6 +271,10 @@ Note the `tier` label — it comes from the Prometheus scrape config, and knowin
 1. **Make the silent failure happen.** Change `span.name` back to `name` in `filter/noise`, restart the gateway, and confirm the noise spans return with no error anywhere. Then set `error_mode: propagate` and watch the collector refuse to start.
 2. **Prove tail sampling adapts.** Set `PAYMENTS_FAILURE_RATE=0.3`, watch the keep-rate panel rise, then set it back and watch it fall.
 3. **Break the span_metrics placement.** Move `span_metrics` into the `traces/store` pipeline after `tail_sampling` and compare `spanmetrics_calls_total` against the SDK's `http_server_duration_milliseconds_count`. The gap is your sampling ratio.
-4. **Kill the gateway with the queue on.** `docker compose stop otel-gateway`, wait a minute, start it again. Watch the agent's queue grow and then drain, and confirm no traces were lost.
-5. **Then kill it with the queue off.** Remove `storage:` from the agent's `sending_queue`, repeat, and count what went missing.
+4. **Stop the gateway.** `docker compose stop otel-gateway`, wait a minute, start it again. Watch the agent's queue grow and then drain, and confirm no traces were lost.
+5. **Restart the gateway with a backlog, queue persistent then in memory.** `docker compose stop tempo`, let the gateway's `otlp/tempo` queue fill, `docker compose restart otel-gateway`, then start Tempo and see the backlog delivered. Remove `storage:` from that exporter's `sending_queue`, repeat, and count what went missing.
 6. **Find what else is noise.** Use `topk(10, count by (name) (...))` or Tempo search to find the highest-volume span names, and decide which earn their keep.
+
+---
+
+Next: [Phase 5 — Symptom-based alerting](05-alerting.md)
