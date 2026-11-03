@@ -30,10 +30,11 @@ spec:
     #       - name: NODE_IP
     #         valueFrom: { fieldRef: { fieldPath: status.hostIP } }
     #     exporter:
-    #       endpoint: http://$(NODE_IP):4317
+    #       endpoint: http://$(NODE_IP):4318
     #
     # The Service is used here because it is one less moving part while you are
     # learning what the Operator does.
+    #
     # NOTE THE PORT. The Operator's default protocol for Python is
     # http/protobuf, and 4317 is the gRPC port - pointing there produces a
     # baffling error where the Python HTTP client tries to parse an HTTP/2

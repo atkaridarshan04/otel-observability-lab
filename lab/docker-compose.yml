@@ -1,5 +1,5 @@
 # =============================================================================
-# PHASE 4 stack.
+# The full Compose stack (Phases 4-6; Phase 7 reuses its backends).
 #
 #   postgres, redis                    - infrastructure the app depends on
 #   gateway/orders/payments/inventory  - the app under observation
@@ -7,6 +7,7 @@
 #   otel-agent                         - collector, agent tier (per host)
 #   otel-gateway                       - collector, gateway tier (scaled)
 #   tempo / prometheus / loki          - one backend per signal
+#   alertmanager, alertsink            - alert routing, and a stand-in pager
 #   grafana                            - the single investigation surface
 #
 # Telemetry path: app -> agent -> gateway -> backends. Every hop speaks OTLP,
@@ -38,7 +39,7 @@ x-app-env: &app-env
   # --- How often the SDK pushes metrics. The spec default is 60s, which makes
   # --- a lab feel broken: you change something, see nothing for a minute, and
   # --- start debugging a pipeline that was fine. 10s here. Leave it at the
-  # --- default in production - this interval costs network and cardinality.
+  # --- default in production - this interval costs network and storage.
   OTEL_METRIC_EXPORT_INTERVAL: ${OTEL_METRIC_EXPORT_INTERVAL:-10000}
   # --- Head sampling. Decided in-process, at the ROOT span, before anything is
   # --- known about how the request turns out. Phase 1 exercise: set the sampler

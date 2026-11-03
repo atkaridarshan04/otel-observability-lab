@@ -5,6 +5,9 @@ Phase 0 aid: proves you can rebuild what Tempo's UI shows using nothing but the
 raw OTLP text. Once this makes sense, the UIs in later phases are just faster.
 
     cd lab && docker compose logs otel-collector --no-log-prefix | python3 ../tools/waterfall.py
+
+From Phase 4 on there is no single collector: add a `debug` exporter
+(verbosity: detailed) to the agent's traces pipeline and read `otel-agent`.
 """
 import collections
 import re

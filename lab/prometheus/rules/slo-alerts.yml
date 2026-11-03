@@ -25,6 +25,8 @@
 #   factor 14.4 over 1h  = 2%  of a 30-day budget   -> page, fast burn
 #   factor 6    over 6h  = 5%  of a 30-day budget   -> page, slower burn
 #   factor 1    over 3d  = 10% of a 30-day budget   -> ticket, not a page
+#
+# Only the two page tiers are defined below; the 3d tier needs days of data.
 # =============================================================================
 
 groups:

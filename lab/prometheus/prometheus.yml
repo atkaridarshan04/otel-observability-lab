@@ -21,17 +21,17 @@ scrape_configs:
       - targets: ["otel-gateway:9464"]
     # honor_labels keeps the `job` and `instance` labels the collector derives
     # from each app's service.name / service.instance.id, instead of Prometheus
-    # overwriting them with "otel-collector". Without this every metric looks
-    # like it came from the collector itself.
+    # overwriting them with this scrape job's own "otel-gateway". Without this
+    # every metric looks like it came from the collector itself.
     honor_labels: true
 
-  # Both collector tiers' OWN health. A dropped-data collector is an invisible
-  # outage unless you watch it, and with two tiers you need to know WHICH tier
-  # is refusing data - the answer changes what you do about it.
   - job_name: alertmanager
     static_configs:
       - targets: ["alertmanager:9093"]
 
+  # Both collector tiers' OWN health. A dropped-data collector is an invisible
+  # outage unless you watch it, and with two tiers you need to know WHICH tier
+  # is refusing data - the answer changes what you do about it.
   - job_name: otel-collector-internal
     static_configs:
       - targets: ["otel-agent:8888"]

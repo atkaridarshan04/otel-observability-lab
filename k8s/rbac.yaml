@@ -10,6 +10,8 @@
 #                                owning Deployment name from a pod)
 #   load_balancing k8s resolver -> endpointslices (to discover gateway pods)
 #   k8s_cluster receiver      -> broad read access for cluster-state metrics
+#                                (not deployed yet; granted so adding it needs
+#                                no RBAC change)
 ---
 apiVersion: v1
 kind: ServiceAccount

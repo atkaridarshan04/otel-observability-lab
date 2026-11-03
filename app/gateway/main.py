@@ -49,7 +49,8 @@ async def checkout(req: CheckoutRequest) -> dict:
         log.error("orders returned 5xx", extra={"status": r.status_code, "customer_id": req.customer_id})
         raise HTTPException(status_code=502, detail="orders failed")
     if r.status_code >= 400:
-        # 402 card-declined and 409 out-of-stock are EXPECTED outcomes, not incidents.
+        # 402 card-declined, 403 fraud-rejected and 409 out-of-stock are EXPECTED
+        # outcomes, not incidents.
         # Phase 5 is largely about never paging anyone for these.
         raise HTTPException(status_code=r.status_code, detail=r.json().get("detail", "rejected"))
 

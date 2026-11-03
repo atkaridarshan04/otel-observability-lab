@@ -21,7 +21,7 @@ extensions:
   pprof:
     endpoint: 0.0.0.0:1777
   # In-process debug pages: active pipelines, recent spans, queue state.
-  # Visit http://localhost:55680/debug/tracez when something looks wrong.
+  # Visit http://localhost:55679/debug/tracez when something looks wrong.
   zpages:
     endpoint: 0.0.0.0:55679
 

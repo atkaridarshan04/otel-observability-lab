@@ -207,8 +207,8 @@ exporters:
       enabled: true
 
   # Deliberately DECLARED BUT NOT WIRED into any pipeline below - a live
-  # demonstration of the rule from Phase 0: declaring a component does nothing,
-  # only service.pipelines activates it. Add it to a pipeline's exporters list
+  # demonstration that declaring a component does nothing; only
+  # service.pipelines activates it. Add it to a pipeline's exporters list
   # and restart to see raw data again.
   debug:
     verbosity: basic

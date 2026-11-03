@@ -1,7 +1,7 @@
 # Provisioned datasources. Checking these into git is the point: nobody should
 # be clicking through a UI to wire up observability, in a lab or in production.
 #
-# The three cross-links below are what turn three separate databases into one
+# The four cross-links below are what turn three separate databases into one
 # investigation surface. Without them you have three tabs and a clipboard.
 apiVersion: 1
 

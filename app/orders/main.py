@@ -210,7 +210,7 @@ async def _create_order(req: OrderRequest, order_id: str, amount: float, http, l
         raise HTTPException(status_code=403, detail="flagged for review")
 
     # Fan-out. Both calls carry the W3C `traceparent` header automatically once
-    # auto-instrumentation is on - that header is what stitches four services
+    # auto-instrumentation is on - that header is what stitches every service
     # into one trace.
     charge, reserve = await asyncio.gather(
         call_with_retries(http, "payments", f"{PAYMENTS_URL}/charge", {
