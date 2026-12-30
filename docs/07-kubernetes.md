@@ -176,7 +176,7 @@ load_balancing:
 
 Accepted `routing_key` values: `service`, `traceID`, `resource`, `metric`, `streamID`, `attributes`, `randomness`.
 
-**How we verified it works:** 23 of 25 sampled traces span all five services, across four different pods.
+**What a healthy trace looks like:** 23 of 25 sampled traces span all five services, across four different pods.
 
 ```text
     +   0.0ms  loadgen   POST                71.5ms   pod=loadgen-6cb5dd796f-45gms
@@ -186,7 +186,7 @@ Accepted `routing_key` values: `service`, `traceID`, `resource`, `metric`, `stre
     +  15.7ms  inventory POST /reserve        3.0ms   pod=inventory-5f5446fb4-lt4mt
 ```
 
-Complete traces surviving tail sampling across two gateway replicas *is* the proof of trace affinity. Broken routing would show up as truncated traces, not as an error message.
+Broken routing would show up as truncated traces, not as an error message. But complete traces alone do not prove the routing works: this cluster runs one agent, and one agent with a plain exporter also sends everything to one gateway. The proof needs a second agent, which is exercise 3.
 
 ## file_log — logs the Kubernetes way
 
@@ -285,7 +285,7 @@ exporter:
 
 1. **Watch the webhook work.** `kubectl get pod -o yaml` on an app pod, find the init container and the 18 injected env vars, then remove the annotation, restart, and watch telemetry vanish without a single error.
 2. **Create the ordering bug deliberately.** Delete the `Instrumentation`, restart a Deployment, and confirm the pods come up healthy and silent.
-3. **Break trace affinity.** Swap `load_balancing` for a plain `otlp_grpc` exporter to the gateway Service, then count services-per-trace. Fragments, no errors.
+3. **Break trace affinity.** In the agent's `traces` pipeline, swap `load_balancing` for `otlp_grpc/gateway`, then count services per trace. With one agent, nothing breaks: one gateway gets every span and the other gets none. Now add a second `- role: worker` to `k8s/kind-cluster.yaml`, recreate the cluster and try again. When we ran it, every enterprise trace we sampled was down to one service. If traces are still whole, both agents picked the same gateway: delete one agent pod so it reconnects. Swap `load_balancing` back and the traces are whole again.
 4. **Scale the gateway.** `kubectl scale deployment otel-gateway-collector -n observability --replicas=4` and confirm the k8s resolver picks up the new pods without a restart.
 5. **Add tolerations** so the agent DaemonSet also covers the control-plane node.
 6. **Fix the label collision.** Change the cluster's `service.namespace` to `shop-kind` and make the `target_info` join work.
