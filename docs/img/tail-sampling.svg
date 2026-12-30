@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="376" viewBox="0 0 760 376" role="img" aria-labelledby="t d">
+<title id="t">Tail sampling: hold the whole trace, then decide</title>
+<desc id="d">The gateway collector holds all spans of a trace for 5 seconds, then keeps it if any rule matches: an error, a duration over 300 ms, or an enterprise customer. Ordinary traces fall to a 20 percent baseline, so most are dropped. Kept traces go to Tempo.</desc>
+<style>
+  .bg{fill:#fff;stroke:#d1d9e0}.box{fill:#f6f8fa;stroke:#818b98}.t{fill:#1f2328}.m{fill:#59636e}.live{fill:#0969da}.bad{fill:#cf222e}.good{fill:#1a7f37}.ln{stroke:#818b98;fill:none}
+  @media (prefers-color-scheme:dark){.bg{fill:#0d1117;stroke:#3d444d}.box{fill:#151b23;stroke:#656c76}.t{fill:#f0f6fc}.m{fill:#9198a1}.live{fill:#4493f8}.bad{fill:#ff7b72}.good{fill:#3fb950}}
+  text{font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}.h{font-size:17px;font-weight:600}.b{font-weight:600}
+  .mv{opacity:0}
+  @media (prefers-reduced-motion:no-preference){
+    .sp,.bar,.v,.mv{animation:sp 12s linear infinite}
+    .d1{animation-delay:.25s}.d2{animation-delay:.5s}.d3{animation-delay:.75s}.d4{animation-delay:1s}
+    .bar{animation-name:bar;transform-box:fill-box;transform-origin:left}.v{animation-name:v}
+    .keep{animation-name:keep}.drop{animation-name:drop}
+  }
+  @keyframes sp{0%{transform:translateX(-50px);opacity:0}2.5%{opacity:1}5%,46%{transform:none;opacity:1}48%,to{transform:none;opacity:.25}}
+  @keyframes bar{0%,2.5%{transform:scaleX(0)}44.2%,to{transform:none}}
+  @keyframes v{0%,44%{opacity:0}46%,to{opacity:1}}
+  @keyframes keep{0%,46%{transform:none;opacity:0}47%{opacity:1}60%{transform:translateX(255px);opacity:1}63%,to{transform:translateX(275px);opacity:0}}
+  @keyframes drop{0%,46%{transform:none;opacity:0}47%{opacity:1}60%,to{transform:translateX(200px);opacity:0}}
+</style>
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 8 4 0 8z" class="m"/></marker></defs>
+<rect class="bg" x=".5" y=".5" width="759" height="375" rx="8"/>
+<text class="t h" x="24" y="34">Tail sampling: hold the whole trace, then decide</text>
+<text class="m" x="24" y="66">one trace, five services</text><text class="m" x="236" y="66">held 5 s in memory</text><text class="m" x="420" y="66">kept if any rule matches</text>
+<rect class="box" x="652" y="82" width="84" height="180" rx="6"/><text class="t b" x="694" y="168" text-anchor="middle">Tempo</text><text class="m" x="694" y="188" text-anchor="middle">stored</text>
+<text class="t b" x="24" y="108">One span has an error</text><text class="m" x="24" y="126">payments returned 503</text>
+<rect class="box" x="236" y="88" width="160" height="44" rx="6"/><rect class="live bar" x="244" y="123" width="144" height="4" rx="2"/>
+<circle class="live sp d0" cx="268" cy="107" r="7"/><circle class="live sp d1" cx="292" cy="107" r="7"/><circle class="live sp d2" cx="316" cy="107" r="7"/><circle class="bad sp d3" cx="340" cy="107" r="7"/><circle class="live sp d4" cx="364" cy="107" r="7"/>
+<path class="ln" d="M402 116H646" marker-end="url(#a)"/>
+<g class="v"><text class="t b" x="420" y="106">keep-all-errors</text><text class="good" x="420" y="134">kept</text></g>
+<circle class="live mv keep" cx="352" cy="116" r="4"/><circle class="live mv keep" cx="361" cy="116" r="4"/><circle class="live mv keep" cx="370" cy="116" r="4"/><circle class="bad mv keep" cx="379" cy="116" r="4"/><circle class="live mv keep" cx="388" cy="116" r="4"/>
+<text class="t b" x="24" y="172">Slow, 640 ms</text><text class="m" x="24" y="190">over the 300 ms limit</text>
+<rect class="box" x="236" y="152" width="160" height="44" rx="6"/><rect class="live bar" x="244" y="187" width="144" height="4" rx="2"/>
+<circle class="live sp d0" cx="268" cy="171" r="7"/><circle class="live sp d1" cx="292" cy="171" r="7"/><circle class="live sp d2" cx="316" cy="171" r="7"/><circle class="live sp d3" cx="340" cy="171" r="7"/><circle class="live sp d4" cx="364" cy="171" r="7"/>
+<path class="ln" d="M402 180H646" marker-end="url(#a)"/>
+<g class="v"><text class="t b" x="420" y="170">keep-slow</text><text class="good" x="420" y="198">kept</text></g>
+<circle class="live mv keep" cx="352" cy="180" r="4"/><circle class="live mv keep" cx="361" cy="180" r="4"/><circle class="live mv keep" cx="370" cy="180" r="4"/><circle class="live mv keep" cx="379" cy="180" r="4"/><circle class="live mv keep" cx="388" cy="180" r="4"/>
+<text class="t b" x="24" y="236">Enterprise customer</text><text class="m" x="24" y="254">fast and successful</text>
+<rect class="box" x="236" y="216" width="160" height="44" rx="6"/><rect class="live bar" x="244" y="251" width="144" height="4" rx="2"/>
+<circle class="live sp d0" cx="268" cy="235" r="7"/><circle class="live sp d1" cx="292" cy="235" r="7"/><circle class="live sp d2" cx="316" cy="235" r="7"/><circle class="live sp d3" cx="340" cy="235" r="7"/><circle class="live sp d4" cx="364" cy="235" r="7"/>
+<path class="ln" d="M402 244H646" marker-end="url(#a)"/>
+<g class="v"><text class="t b" x="420" y="234">keep-enterprise</text><text class="good" x="420" y="262">kept</text></g>
+<circle class="live mv keep" cx="352" cy="244" r="4"/><circle class="live mv keep" cx="361" cy="244" r="4"/><circle class="live mv keep" cx="370" cy="244" r="4"/><circle class="live mv keep" cx="379" cy="244" r="4"/><circle class="live mv keep" cx="388" cy="244" r="4"/>
+<text class="t b" x="24" y="300">Ordinary request</text><text class="m" x="24" y="318">fast and successful</text>
+<rect class="box" x="236" y="280" width="160" height="44" rx="6"/><rect class="live bar" x="244" y="315" width="144" height="4" rx="2"/>
+<circle class="live sp d0" cx="268" cy="299" r="7"/><circle class="live sp d1" cx="292" cy="299" r="7"/><circle class="live sp d2" cx="316" cy="299" r="7"/><circle class="live sp d3" cx="340" cy="299" r="7"/><circle class="live sp d4" cx="364" cy="299" r="7"/>
+<path class="ln" d="M402 308H560" stroke-dasharray="5 4" marker-end="url(#a)"/>
+<g class="v"><text class="t b" x="420" y="298">baseline: keeps 20%</text><text class="m" x="570" y="313">this one is dropped</text></g>
+<circle class="live mv drop" cx="352" cy="308" r="4"/><circle class="live mv drop" cx="361" cy="308" r="4"/><circle class="live mv drop" cx="370" cy="308" r="4"/><circle class="live mv drop" cx="379" cy="308" r="4"/><circle class="live mv drop" cx="388" cy="308" r="4"/>
+<text class="m" x="24" y="356">A head sampler decides before the request runs, so it cannot see the error or the slowness.</text>
+</svg>
