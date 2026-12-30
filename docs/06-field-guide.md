@@ -100,6 +100,8 @@ trace 143037859262b94a792ae2a0a6899f16
   >>> GAP = 28.3 SECONDS waiting for a pool connection
 ```
 
+This request was a cache hit, so the `UPDATE` is the only query our code sends. The 0.2ms `SELECT` after it is asyncpg resetting the connection as it goes back to the pool; `db.statement` shows `SELECT pg_advisory_unlock_all(); ...`. A cache miss waits for the connection twice, so its trace has two gaps.
+
 The `UPDATE` itself took **1.5ms**. Postgres was idle for the whole 28 seconds. Query duration, active connections, database CPU — every database metric looks perfectly healthy.
 
 **That gap exists in exactly one place: the trace.** This is the single best argument for distributed tracing in this entire course. No metric has it, because nothing is happening — the request is waiting, and waiting is not an event anyone thought to instrument.
@@ -196,7 +198,9 @@ Up to 4 attempts appear in a single request — one initial plus three retries, 
 
 **The tell:** memory climbing *linearly with request count* — not with time, not with traffic spikes. A leak is proportional to work done.
 
-**The error signature is connection-refused, not 5xx.** The process does not degrade and return errors; it vanishes mid-request. Everything in flight is lost without a response. If you are looking for 5xx you will miss it entirely.
+**`orders` never reports an error.** The process does not degrade and return 5xx; it vanishes mid-request, so its own metrics stay clean. The evidence is in its caller: the gateway logs `orders unreachable` (connection refused) and answers 502.
+
+**It sits at the ceiling before it dies.** Docker allows as much swap as memory by default, so the container stayed at 256MB for about 40 seconds before the kill.
 
 **A gotcha worth knowing:** `docker inspect --format '{{.State.OOMKilled}}'` reported `false` even immediately after the kill, because that field describes the *current* state of a container that has already restarted. Use `RestartCount`, or Kubernetes' `lastState.terminated.reason`, instead.
 

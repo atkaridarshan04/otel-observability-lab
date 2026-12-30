@@ -148,5 +148,5 @@ scenarios:
     expect: [LabCheckoutErrorBudgetBurnFast]
     look_for: >-
       Container memory climbing linearly with request count, then a restart.
-      The error signature is connection-refused bursts, not 5xx - the process
-      vanished mid-request rather than returning anything.
+      Orders reports no 5xx of its own - the process vanished mid-request. The
+      gateway does: a burst of 502s logged as "orders unreachable".
