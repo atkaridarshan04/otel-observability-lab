@@ -102,10 +102,10 @@ spec:
       # ======================================================================
       # THE SCALED TAIL-SAMPLING FIX.
       #
-      # The gateway has 2 replicas. A plain OTLP exporter would round-robin
-      # spans across them, so each gateway would see FRAGMENTS of every trace -
-      # and a tail sampler that cannot see a whole trace makes garbage
-      # decisions, silently.
+      # The gateway has 2 replicas. A plain OTLP exporter holds one connection
+      # to the Service, so two agents can land on different gateways. Each
+      # gateway would then see FRAGMENTS of a trace - and a tail sampler that
+      # cannot see a whole trace makes garbage decisions, silently.
       #
       # routing_key: traceID consistently hashes every span of a trace to the
       # same gateway pod. The k8s resolver watches EndpointSlices, so the

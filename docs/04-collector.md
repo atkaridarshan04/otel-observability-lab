@@ -149,6 +149,15 @@ tail_sampling:
       probabilistic: {sampling_percentage: 20}
 ```
 
+<details open>
+<summary>Animation: four traces, four policies (click to hide)</summary>
+
+![The gateway holds all spans of each trace for 5 seconds. It then keeps the trace with an error, the trace slower than 300 ms and the enterprise trace, and sends them to Tempo. The ordinary trace falls to the 20 percent baseline and is dropped.](img/tail-sampling.svg)
+
+</details>
+
+The picture shows the rules, not the ratio: most real traces are the ordinary kind in the last row.
+
 ### What it actually did
 
 Healthy system:
@@ -206,6 +215,16 @@ metrics/spanmetrics:
   processors: [batch]
   exporters: [prometheus]
 ```
+
+```mermaid
+flowchart LR
+    otlp(["OTLP in"]) -->|traces| store["filter, scrub"] --> tail["tail_sampling"] -->|"kept traces only"| tempo[(tempo)]
+    otlp -->|"the same traces"| noise["filter"] --> sm["span_metrics"] -->|"every request counted"| prometheus[(prometheus)]
+    otlp -->|metrics| prometheus
+    otlp -->|logs| scrub["scrub"] --> loki[(loki)]
+```
+
+The diagram leaves out `memory_limiter`, `resource/gateway` and `batch`.
 
 Two pipelines off the same receiver. **If `span_metrics` sat downstream of `tail_sampling`, your request rate would be the rate of *sampled* requests** — wrong by whatever the sampling ratio happens to be, and silently so. No dashboard would reveal it. Metrics must see everything; storage does not have to.
 

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="450" viewBox="0 0 760 450" role="img" aria-labelledby="t d">
+<title id="t">Trace-ID routing: all spans of a trace meet in one gateway</title>
+<desc id="d">With a plain exporter, spans of one trace that pass through different agents can reach different gateways, so each tail sampler sees half a trace. With load_balancing on traceID, every agent sends the spans of a trace to the same gateway. Drawn with two agents; the lab runs one.</desc>
+<style>
+  .bg{fill:#fff;stroke:#d1d9e0}.box{fill:#f6f8fa;stroke:#818b98}.t{fill:#1f2328}.m{fill:#59636e}.live{fill:#0969da}.bad{fill:#cf222e}.good{fill:#1a7f37}.ln{stroke:#818b98;fill:none}
+  @media (prefers-color-scheme:dark){.bg{fill:#0d1117;stroke:#3d444d}.box{fill:#151b23;stroke:#656c76}.t{fill:#f0f6fc}.m{fill:#9198a1}.live{fill:#4493f8}.bad{fill:#ff7b72}.good{fill:#3fb950}}
+  text{font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}.h{font-size:17px;font-weight:600}.b{font-weight:600}
+  .sq{fill:#bc4c00}@media (prefers-color-scheme:dark){.sq{fill:#db6d28}}
+</style>
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 8 4 0 8z" class="m"/></marker></defs>
+<rect class="bg" x=".5" y=".5" width="759" height="449" rx="8"/>
+<text class="t h" x="24" y="34">Trace-ID routing: all spans of a trace meet in one gateway</text>
+<text class="t b" x="24" y="68">Plain OTLP exporter: each agent can end up on a different gateway</text>
+<rect class="box" x="24" y="84" width="190" height="52" rx="6"/><text class="t" x="36" y="115">agent, node 1</text><rect class="box" x="390" y="84" width="190" height="52" rx="6"/><text class="t" x="402" y="115">gateway 1</text><circle class="live" cx="150" cy="110" r="7"/><circle class="live" cx="170" cy="110" r="7"/><rect class="sq" x="186" y="104" width="12" height="12" rx="1"/>
+<circle class="live" cx="500" cy="110" r="7"/><circle class="live" cx="520" cy="110" r="7"/><rect class="sq" x="536" y="104" width="12" height="12" rx="1"/><text class="bad" x="594" y="115">half of each trace</text>
+<path class="ln" d="M220 110H384" marker-end="url(#a)"/>
+<rect class="box" x="24" y="152" width="190" height="52" rx="6"/><text class="t" x="36" y="183">agent, node 2</text><rect class="box" x="390" y="152" width="190" height="52" rx="6"/><text class="t" x="402" y="183">gateway 2</text><circle class="live" cx="150" cy="178" r="7"/><circle class="live" cx="170" cy="178" r="7"/><rect class="sq" x="186" y="172" width="12" height="12" rx="1"/>
+<circle class="live" cx="500" cy="178" r="7"/><circle class="live" cx="520" cy="178" r="7"/><rect class="sq" x="536" y="172" width="12" height="12" rx="1"/><text class="bad" x="594" y="183">half of each trace</text>
+<path class="ln" d="M220 178H384" marker-end="url(#a)"/>
+<text class="t b" x="24" y="250">load_balancing by traceID: the trace ID picks the gateway</text>
+<rect class="box" x="24" y="266" width="190" height="52" rx="6"/><text class="t" x="36" y="297">agent, node 1</text><rect class="box" x="390" y="266" width="190" height="52" rx="6"/><text class="t" x="402" y="297">gateway 1</text><circle class="live" cx="150" cy="292" r="7"/><circle class="live" cx="170" cy="292" r="7"/><rect class="sq" x="186" y="286" width="12" height="12" rx="1"/>
+<circle class="live" cx="500" cy="292" r="7"/><circle class="live" cx="520" cy="292" r="7"/><circle class="live" cx="540" cy="292" r="7"/><circle class="live" cx="560" cy="292" r="7"/><text class="good" x="594" y="297">whole trace</text>
+<path class="ln" d="M220 292L384 286" marker-end="url(#a)"/><path class="ln" d="M220 292L384 354" marker-end="url(#a)"/>
+<rect class="box" x="24" y="334" width="190" height="52" rx="6"/><text class="t" x="36" y="365">agent, node 2</text><rect class="box" x="390" y="334" width="190" height="52" rx="6"/><text class="t" x="402" y="365">gateway 2</text><circle class="live" cx="150" cy="360" r="7"/><circle class="live" cx="170" cy="360" r="7"/><rect class="sq" x="186" y="354" width="12" height="12" rx="1"/>
+<rect class="sq" x="494" y="354" width="12" height="12" rx="1"/><rect class="sq" x="514" y="354" width="12" height="12" rx="1"/><text class="good" x="594" y="365">whole trace</text>
+<path class="ln" d="M220 360L384 298" marker-end="url(#a)"/><path class="ln" d="M220 360L384 366" marker-end="url(#a)"/>
+<circle class="live" cx="32" cy="426" r="7"/><text class="m" x="46" y="431">span of trace A</text><rect class="sq" x="164" y="420" width="12" height="12" rx="1"/><text class="m" x="184" y="431">span of trace B</text><text class="m" x="736" y="431" text-anchor="end">Drawn with two agents. This lab runs only one.</text>
+</svg>
