@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="322" viewBox="0 0 760 322" role="img" aria-labelledby="t d">
+<title id="t">Request path: one checkout, two calls at the same time</title>
+<desc id="d">loadgen calls gateway, which calls orders. Orders runs a fraud check, then calls payments and inventory at the same time. Inventory uses Redis and Postgres. When both calls are back, orders saves the order in Postgres and answers.</desc>
+<style>
+  .bg{fill:#fff;stroke:#d1d9e0}.box{fill:#f6f8fa;stroke:#818b98}.t{fill:#1f2328}.m{fill:#59636e}.live{fill:#0969da}.good{fill:#1a7f37}.ln{stroke:#818b98;fill:none}
+  @media (prefers-color-scheme:dark){.bg{fill:#0d1117;stroke:#3d444d}.box{fill:#151b23;stroke:#656c76}.t{fill:#f0f6fc}.m{fill:#9198a1}.live{fill:#4493f8}.good{fill:#3fb950}}
+  text{font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}.h{font-size:17px;font-weight:600}.b{font-weight:600}
+  .d{opacity:0}
+  @media (prefers-reduced-motion:no-preference){.d{animation:9s linear infinite}.q{animation-name:q}.p{animation-name:p}.i{animation-name:i}.s{animation-name:s}.r{animation-name:r}}
+  @keyframes q{0%{transform:translate(0px,0px);opacity:0}1%{transform:translate(0px,0px);opacity:1}8%{transform:translate(46px,0px);opacity:1}12%{transform:translate(136px,0px);opacity:1}20%{transform:translate(196px,0px);opacity:1}26%{transform:translate(286px,0px);opacity:1}27%{transform:translate(286px,0px);opacity:0}100%{transform:translate(286px,0px);opacity:0}}
+  @keyframes p{0%{transform:translate(0px,0px);opacity:0}26%{transform:translate(0px,0px);opacity:0}27%{transform:translate(0px,0px);opacity:1}34%{transform:translate(90px,-76px);opacity:1}62%{transform:translate(100px,-76px);opacity:1}69%{transform:translate(0px,0px);opacity:1}70%{transform:translate(0px,0px);opacity:0}100%{transform:translate(0px,0px);opacity:0}}
+  @keyframes i{0%{transform:translate(0px,0px);opacity:0}26%{transform:translate(0px,0px);opacity:0}27%{transform:translate(0px,0px);opacity:1}34%{transform:translate(90px,0px);opacity:1}37%{transform:translate(184px,0px);opacity:1}38%{transform:translate(254px,-30px);opacity:1}41%{transform:translate(184px,0px);opacity:1}42%{transform:translate(147px,24px);opacity:1}43%{transform:translate(147px,52px);opacity:1}45%{transform:translate(254px,52px);opacity:1}47%{transform:translate(147px,52px);opacity:1}48%{transform:translate(147px,24px);opacity:1}49%{transform:translate(90px,0px);opacity:1}55%{transform:translate(0px,0px);opacity:1}56%{transform:translate(0px,0px);opacity:0}100%{transform:translate(0px,0px);opacity:0}}
+  @keyframes s{0%{transform:translate(0px,0px);opacity:0}71%{transform:translate(0px,0px);opacity:0}72%{transform:translate(0px,0px);opacity:1}75%{transform:translate(0px,62px);opacity:1}82%{transform:translate(304px,62px);opacity:1}83%{transform:translate(304px,62px);opacity:0}100%{transform:translate(304px,62px);opacity:0}}
+  @keyframes r{0%{transform:translate(0px,0px);opacity:0}84%{transform:translate(0px,0px);opacity:0}85%{transform:translate(0px,0px);opacity:1}97%{transform:translate(-286px,0px);opacity:1}98%{transform:translate(-286px,0px);opacity:0}100%{transform:translate(-286px,0px);opacity:0}}
+</style>
+<defs><marker id="a" markerUnits="userSpaceOnUse" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 8 4 0 8z" class="m"/></marker></defs>
+<rect class="bg" x=".5" y=".5" width="759" height="321" rx="8"/>
+<text class="t h" x="24" y="34">Request path: one checkout, two calls at the same time</text>
+<path class="ln" d="M114 170H156" marker-end="url(#a)"/><path class="ln" d="M254 170H306" marker-end="url(#a)"/><path class="ln" d="M404 164L496 96" marker-end="url(#a)"/><path class="ln" d="M404 170H496" marker-end="url(#a)"/><path class="ln" d="M606 164L646 146" marker-end="url(#a)"/><path class="ln" d="M552 196V224H646" marker-end="url(#a)"/><path class="ln" d="M355 196V258H646" marker-end="url(#a)"/>
+<circle class="live d q" cx="114" cy="170" r="7"/><circle class="live d p" cx="404" cy="170" r="7"/><circle class="live d i" cx="404" cy="170" r="7"/><circle class="live d s" cx="355" cy="196" r="7"/><circle class="good d r" cx="400" cy="170" r="7"/>
+<rect class="box" x="24" y="144" width="90" height="52" rx="6"/><text class="t b" x="69.0" y="175.0" text-anchor="middle">loadgen</text>
+<rect class="box" x="160" y="144" width="94" height="52" rx="6"/><text class="t b" x="207.0" y="175.0" text-anchor="middle">gateway</text>
+<rect class="box" x="310" y="144" width="94" height="52" rx="6"/><text class="t b" x="357.0" y="175.0" text-anchor="middle">orders</text>
+<rect class="box" x="500" y="66" width="106" height="52" rx="6"/><text class="t b" x="553.0" y="97.0" text-anchor="middle">payments</text>
+<rect class="box" x="500" y="144" width="106" height="52" rx="6"/><text class="t b" x="553.0" y="175.0" text-anchor="middle">inventory</text>
+<path class="box" d="M650 122a43.0 6 0 0 1 86 0v34a43.0 6 0 0 1 -86 0z"/><path class="box" d="M650 122a43.0 6 0 0 0 86 0" style="fill:none"/><text class="t b" x="693.0" y="148.0" text-anchor="middle">redis</text>
+<path class="box" d="M650 212a43.0 6 0 0 1 86 0v54a43.0 6 0 0 1 -86 0z"/><path class="box" d="M650 212a43.0 6 0 0 0 86 0" style="fill:none"/><text class="t b" x="693.0" y="248.0" text-anchor="middle">postgres</text>
+<text class="m" x="616" y="88">the slow one:</text><text class="m" x="616" y="106">40 to 70 ms</text><text class="m" x="310" y="132">1 fraud check</text><text class="t b" x="432" y="110">2</text><text class="t b" x="436" y="188">2</text><text class="m" x="372" y="252">3 save the order, once both calls are back</text>
+<text class="t b" x="24" y="300">2 Both calls start together, so orders is only as fast as the slower one.</text>
+</svg>
