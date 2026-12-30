@@ -160,7 +160,9 @@ k8s_attributes:
 
 ## load_balancing — what makes scaled tail sampling correct
 
-The gateway has 2 replicas. A plain OTLP exporter round-robins spans, so each gateway would see **fragments** of every trace — and a tail sampler deciding on a fragment makes garbage decisions. **It does not error. It just produces wrong data.**
+The gateway has 2 replicas. A plain OTLP exporter knows nothing about traces: it holds one connection to the gateway Service, so agents on different nodes can land on different gateways. Each gateway would then see **fragments** of a trace — and a tail sampler deciding on a fragment makes garbage decisions. **It does not error. It just produces wrong data.**
+
+![Two agents and two gateways. With a plain OTLP exporter each gateway receives half of each trace. With load_balancing by trace ID, both agents send all spans of trace A to gateway 1 and all spans of trace B to gateway 2.](img/trace-routing.svg)
 
 ```yaml
 load_balancing:
