@@ -137,7 +137,7 @@ This shows the directories, plus the files that *are* the point of their directo
 
 ## Where to look
 
-Everything listens on `127.0.0.1` only, because nothing here has real authentication. `BACKEND_BIND` in `lab/.env` is the one exception, and only Phase 7 needs it.
+Everything listens on `127.0.0.1` only, because nothing here has real authentication. `BACKEND_BIND` in `lab/.env` is the one exception, and only Phase 7 needs it. The `phase-0` to `phase-7` tags are older snapshots and publish their ports on every network interface, so run those only on a network you trust.
 
 | | |
 |---|---|
