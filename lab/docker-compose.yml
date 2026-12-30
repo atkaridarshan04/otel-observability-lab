@@ -12,6 +12,9 @@
 #
 # Telemetry path: app -> agent -> gateway -> backends. Every hop speaks OTLP,
 # which is what makes the tiers composable.
+#
+# Ports are published on 127.0.0.1 only: nothing here has real authentication.
+# The three backends the Phase 7 kind cluster writes to use BACKEND_BIND.
 # =============================================================================
 
 x-app-env: &app-env
@@ -68,7 +71,7 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
-    ports: ["5432:5432"]
+    ports: ["127.0.0.1:5432:5432"]
 
   redis:
     image: redis:7-alpine
@@ -77,7 +80,7 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
-    ports: ["6379:6379"]
+    ports: ["127.0.0.1:6379:6379"]
 
   # ------------------------------------------------------------ collector ----
   # --- AGENT tier: one per host (a DaemonSet in Kubernetes) ----------------
@@ -88,11 +91,11 @@ services:
     volumes:
       - ./collector/agent.yaml:/etc/otelcol/agent.yaml:ro
     ports:
-      - "4317:4317"    # OTLP/gRPC
-      - "4318:4318"    # OTLP/HTTP
-      - "8888:8888"    # its own internal metrics
-      - "13133:13133"  # health_check
-      - "55679:55679"  # zpages
+      - "127.0.0.1:4317:4317"    # OTLP/gRPC
+      - "127.0.0.1:4318:4318"    # OTLP/HTTP
+      - "127.0.0.1:8888:8888"    # its own internal metrics
+      - "127.0.0.1:13133:13133"  # health_check
+      - "127.0.0.1:55679:55679"  # zpages
     depends_on: [otel-gateway]
     restart: unless-stopped
 
@@ -118,11 +121,11 @@ services:
       - ./collector/gateway.yaml:/etc/otelcol/gateway.yaml:ro
       - gateway-queue:/var/lib/otelcol/queue
     ports:
-      - "9464:9464"    # Prometheus exposition of app + span metrics
-      - "8889:8888"    # its own internal metrics (8888 taken by the agent)
-      - "13134:13133"  # health_check
-      - "55680:55679"  # zpages
-      - "1777:1777"    # pprof
+      - "127.0.0.1:9464:9464"    # Prometheus exposition of app + span metrics
+      - "127.0.0.1:8889:8888"    # its own internal metrics (8888 taken by the agent)
+      - "127.0.0.1:13134:13133"  # health_check
+      - "127.0.0.1:55680:55679"  # zpages
+      - "127.0.0.1:1777:1777"    # pprof
     depends_on:
       queue-init:
         condition: service_completed_successfully
@@ -140,8 +143,8 @@ services:
       - ./tempo/tempo.yaml:/etc/tempo.yaml:ro
       - tempo-data:/var/tempo
     ports:
-      - "3200:3200"    # Tempo HTTP API (query it directly with curl)
-      - "14317:4317"   # Tempo OTLP, published for the Phase 7 kind cluster
+      - "127.0.0.1:3200:3200"    # Tempo HTTP API (query it directly with curl)
+      - "${BACKEND_BIND:-127.0.0.1}:14317:4317"   # Tempo OTLP, published for the Phase 7 kind cluster
     restart: unless-stopped
 
   loki:
@@ -151,7 +154,7 @@ services:
       - ./loki/loki.yaml:/etc/loki/loki.yaml:ro
       - loki-data:/loki
     ports:
-      - "3100:3100"
+      - "${BACKEND_BIND:-127.0.0.1}:3100:3100"
     restart: unless-stopped
 
   prometheus:
@@ -173,7 +176,7 @@ services:
       - ./prometheus/rules:/etc/prometheus/rules:ro
       - prometheus-data:/prometheus
     ports:
-      - "9090:9090"
+      - "${BACKEND_BIND:-127.0.0.1}:9090:9090"
     depends_on: [otel-gateway]
     restart: unless-stopped
 
@@ -187,7 +190,7 @@ services:
       - ./alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
       - alertmanager-data:/alertmanager
     ports:
-      - "9093:9093"
+      - "127.0.0.1:9093:9093"
     restart: unless-stopped
 
   grafana:
@@ -203,7 +206,7 @@ services:
       GF_AUTH_DISABLE_LOGIN_FORM: "true"
       GF_FEATURE_TOGGLES_ENABLE: traceqlEditor
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     depends_on: [tempo, prometheus, loki]
     restart: unless-stopped
 
@@ -216,7 +219,7 @@ services:
       OTEL_SERVICE_NAME: gateway
       ORDERS_URL: http://orders:8000
       GATEWAY_UPSTREAM_TIMEOUT_S: ${GATEWAY_UPSTREAM_TIMEOUT_S:-10}
-    ports: ["8080:8000"]
+    ports: ["127.0.0.1:8080:8000"]
 
   orders:
     <<: *app-base
@@ -275,7 +278,7 @@ services:
     environment:
       <<: *app-env
       OTEL_SERVICE_NAME: alertsink
-    ports: ["8081:8000"]
+    ports: ["127.0.0.1:8081:8000"]
 
   loadgen:
     <<: *app-base
