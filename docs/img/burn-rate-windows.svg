@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="350" viewBox="0 0 760 350" role="img" aria-labelledby="t d">
+<title id="t">Two windows: the long one confirms, the short one lets go</title>
+<desc id="d">Calculated chart. After a three minute failure ends, the 1-minute error ratio falls below the 7.2 percent limit within a minute, which clears the page. The 5-minute ratio stays above the limit for about four minutes.</desc>
+<style>
+  .bg{fill:#fff;stroke:#d1d9e0}.t{fill:#1f2328}.m{fill:#59636e}.live{fill:#0969da}.ln{stroke:#818b98;fill:none}
+  @media (prefers-color-scheme:dark){.bg{fill:#0d1117;stroke:#3d444d}.t{fill:#f0f6fc}.m{fill:#9198a1}.live{fill:#4493f8}}
+  text{font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}.h{font-size:17px;font-weight:600}.b{font-weight:600}
+  text{paint-order:stroke;stroke:#fff;stroke-width:4px}
+  .s1{stroke:#bc4c00}.k1{fill:#bc4c00}.s5{stroke:#0969da}.s1,.s5{fill:none;stroke-width:2;stroke-linejoin:round}.grid{stroke:#d1d9e0}.pg{fill:#cf222e;fill-opacity:.12}.th{stroke:#59636e;stroke-dasharray:6 4}
+  @media (prefers-color-scheme:dark){text{stroke:#0d1117}.s1{stroke:#db6d28}.k1{fill:#db6d28}.s5{stroke:#4493f8}.grid{stroke:#3d444d}.pg{fill:#ff7b72;fill-opacity:.18}.th{stroke:#9198a1}}
+</style>
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 8 4 0 8z" class="m"/></marker></defs>
+<rect class="bg" x=".5" y=".5" width="759" height="349" rx="8"/>
+<text class="t h" x="24" y="34">Two windows: the long one confirms, the short one lets go</text>
+<text class="m" x="24" y="56">Share of checkouts failing with 5xx. Calculated: 35% fail for 3 minutes, then it is fixed.</text>
+<rect class="pg" x="164.8" y="86" width="140.4" height="190"/>
+<text class="t b" x="235.0" y="80" text-anchor="middle">page is firing</text>
+<path class="grid" d="M70 276H690"/><text class="m" x="62" y="281" text-anchor="end">0%</text><path class="grid" d="M70 226.0H690"/><text class="m" x="62" y="231.0" text-anchor="end">10%</text><path class="grid" d="M70 176.0H690"/><text class="m" x="62" y="181.0" text-anchor="end">20%</text><path class="grid" d="M70 126.0H690"/><text class="m" x="62" y="131.0" text-anchor="end">30%</text>
+<path class="th" d="M70 240.0H690"/><text class="m" x="690" y="258.0" text-anchor="end">limit 7.2%</text>
+<path class="ln" d="M256 98V276" stroke-dasharray="2 3"/><text class="m" x="263" y="286" text-anchor="start"></text>
+<path class="s5" d="M70 276.0 256 171.0 380 171.0 566 276.0 690 276.0"/>
+<path class="s1" d="M70 276.0 132 101.0 256 101.0 318 276.0 690 276.0"/>
+<circle class="k1" cx="305.2" cy="240.0" r="5"/><circle class="live" cx="502.2" cy="240.0" r="5"/>
+<text class="t b" x="277.7" y="118">1-minute window</text><text class="m" x="277.7" y="136">under the limit in 48 s: page clears</text>
+<text class="t b" x="466.8" y="190">5-minute window</text><text class="m" x="466.8" y="208">over the limit 3 minutes longer</text>
+<text class="m" x="70" y="296" text-anchor="middle">0</text><text class="m" x="194" y="296" text-anchor="middle">2</text><text class="m" x="318" y="296" text-anchor="middle">4</text><text class="m" x="442" y="296" text-anchor="middle">6</text><text class="m" x="566" y="296" text-anchor="middle">8</text><text class="m" x="690" y="296" text-anchor="middle">10 min</text><text class="t b" x="256" y="296" text-anchor="middle">fixed</text>
+<text class="m" x="24" y="330">The lab alert needs both over the limit for 30 s. In production: same shape, 1 h and 5 min.</text>
+</svg>

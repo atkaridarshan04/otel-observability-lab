@@ -82,6 +82,8 @@ This lab implements the two page tiers. The 3d ticket tier needs days of data be
 
 ### The short window, demonstrated
 
+![Calculated chart of a 3-minute failure at 35 percent. The page fires once both windows have been over the 7.2 percent limit for 30 seconds. After the fix, the 1-minute window drops under the limit in 48 seconds and the page clears, while the 5-minute window stays over the limit for 3 minutes longer.](img/burn-rate-windows.svg)
+
 We induced a 35% payment failure rate, let it page, then turned it off and watched:
 
 ```text
