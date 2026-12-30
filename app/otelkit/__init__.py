@@ -11,13 +11,11 @@ it is why this file is safe to import unconditionally.
 """
 from __future__ import annotations
 
-import functools
-import inspect
 import json
 import logging
 import sys
 import time
-from typing import Any, Callable
+from typing import Any
 
 from opentelemetry import metrics, trace
 from opentelemetry.trace import Status, StatusCode
@@ -78,7 +76,7 @@ def record_error(exc: BaseException, **attrs: Any) -> None:
             span.set_attribute(key, value)
 
 
-def traced(name: str | None = None, **static_attrs: Any) -> Callable:
+def traced(name: str, **static_attrs: Any):
     """Wrap a function in its own span. Works on both sync and async callables.
 
         @traced("fraud.check", component="risk")
@@ -90,39 +88,11 @@ def traced(name: str | None = None, **static_attrs: Any) -> Callable:
 
     Do not decorate everything. Every span costs ingest, storage and query time,
     and a trace with 400 trivial spans is harder to read than one with 20.
+
+    The API's own context manager doubles as the decorator. It records an
+    exception and sets ERROR status by itself.
     """
-    def decorator(fn: Callable) -> Callable:
-        span_name = name or fn.__qualname__
-
-        def _apply_static(span) -> None:
-            for key, value in static_attrs.items():
-                span.set_attribute(key, value)
-
-        if inspect.iscoroutinefunction(fn):
-            @functools.wraps(fn)
-            async def async_wrapper(*args, **kwargs):
-                with _tracer.start_as_current_span(span_name) as span:
-                    _apply_static(span)
-                    try:
-                        return await fn(*args, **kwargs)
-                    except Exception as exc:
-                        span.record_exception(exc)
-                        span.set_status(Status(StatusCode.ERROR, str(exc)))
-                        raise
-            return async_wrapper
-
-        @functools.wraps(fn)
-        def sync_wrapper(*args, **kwargs):
-            with _tracer.start_as_current_span(span_name) as span:
-                _apply_static(span)
-                try:
-                    return fn(*args, **kwargs)
-                except Exception as exc:
-                    span.record_exception(exc)
-                    span.set_status(Status(StatusCode.ERROR, str(exc)))
-                    raise
-        return sync_wrapper
-    return decorator
+    return _tracer.start_as_current_span(name, attributes=static_attrs)
 
 
 # ---------------------------------------------------------------------------
