@@ -218,6 +218,17 @@ async def _create_order(req: OrderRequest, order_id: str, amount: float, http, l
         return_exceptions=True,
     )
 
+    # Both calls run at once, so stock may be reserved for a payment that failed.
+    # shortcut: no retry, and a reserve that times out here but still succeeds
+    # keeps its stock. Real money needs a reservation id with an expiry.
+    if getattr(reserve, "status_code", None) == 200 and getattr(charge, "status_code", None) != 200:
+        try:
+            released = await http.post(f"{INVENTORY_URL}/release", json={"sku": req.sku, "qty": req.qty})
+            released.raise_for_status()
+        except httpx.HTTPError as exc:
+            log.error("stock not released", extra={"order_id": order_id, "sku": req.sku,
+                                                   "error": type(exc).__name__})
+
     for name, result in (("payments", charge), ("inventory", reserve)):
         if isinstance(result, httpx.TimeoutException):
             log.error("upstream timed out", extra={"dependency": name, "order_id": order_id,

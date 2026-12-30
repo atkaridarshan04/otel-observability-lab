@@ -11,7 +11,7 @@ from contextlib import asynccontextmanager
 import asyncpg
 import redis.asyncio as aioredis
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from otelkit import add_event, get_logger, set_attrs
 
@@ -48,7 +48,7 @@ app = FastAPI(title="inventory", lifespan=lifespan)
 
 class ReserveRequest(BaseModel):
     sku: str
-    qty: int = 1
+    qty: int = Field(1, gt=0)
 
 
 @app.get("/health")
@@ -116,3 +116,12 @@ async def reserve(req: ReserveRequest) -> dict:
     await state["cache"].set(cache_key, remaining, xx=True, keepttl=True)
 
     return {"sku": req.sku, "reserved": req.qty, "remaining": remaining}
+
+
+@app.post("/release")
+async def release(req: ReserveRequest) -> dict:
+    """Give back stock that was reserved for an order that then failed."""
+    async with state["db"].acquire() as conn:
+        await conn.execute("UPDATE inventory SET stock = stock + $1 WHERE sku = $2", req.qty, req.sku)
+    await state["cache"].delete(f"stock:{req.sku}")
+    return {"sku": req.sku, "released": req.qty}
