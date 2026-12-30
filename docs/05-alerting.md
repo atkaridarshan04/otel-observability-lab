@@ -193,6 +193,8 @@ Written down in `platform-alerts.yml`, because the absences are as much a design
 curl -s localhost:9090/api/v1/label/le/values
 ```
 
+That rewriting happens only when Prometheus **scrapes**. Metrics pushed with `remote_write`, as the Phase 7 cluster does, keep `le="500"`. The rules therefore select `le=~"500(\\.0)?"`.
+
 Always verify a recording rule actually produces a series. `health: ok` only means it did not error.
 
 **An empty result is not zero.** `OrdersStopped` once read `sum(rate(orders_placed_total[5m])) == 0`. A process that has never placed an order has no such series, so the sum is empty, `== 0` matches nothing, and the alert stays silent in exactly the outage it exists for. `(... or vector(0)) == 0` fixes it.

@@ -38,6 +38,18 @@ tests:
         eval_time: 15m
         exp_samples: [{ value: 1 }]
 
+  - name: metrics pushed from Kubernetes carry le="500", not le="500.0"
+    interval: 15s
+    input_series:
+      - series: 'http_server_duration_milliseconds_count{job="shop/gateway",http_status_code="200"}'
+        values: '0+60x80'
+      - series: 'http_server_duration_milliseconds_bucket{job="shop/gateway",http_status_code="200",le="500"}'
+        values: '0+30x80'
+    promql_expr_test:
+      - expr: slo:checkout_latency:bad_ratio5m
+        eval_time: 15m
+        exp_samples: [{ labels: 'slo:checkout_latency:bad_ratio5m', value: 0.5 }]
+
   - name: traffic flows but no order was ever placed
     interval: 15s
     input_series:

@@ -311,7 +311,7 @@ docker compose logs otel-gateway | grep -oE '"otelcol.component.id": "[^"]+"' | 
 docker run --rm otel/opentelemetry-collector-contrib:0.162.0 components
 ```
 
-**Prometheus normalises histogram `le` values.** The collector exposes `le="500"`, but Prometheus stores `le="500.0"`. A selector copied from `/metrics` matches nothing, *and the rule still reports health "ok"*. Check with `curl -s localhost:9090/api/v1/label/le/values`.
+**Prometheus normalises histogram `le` values.** The collector exposes `le="500"`, but Prometheus stores `le="500.0"` — but only for metrics it scrapes, not ones pushed with `remote_write`. A selector copied from `/metrics` matches nothing, *and the rule still reports health "ok"*. Check with `curl -s localhost:9090/api/v1/label/le/values`.
 
 **`sed -i ''` is the macOS form.** On Linux, drop the `''`.
 

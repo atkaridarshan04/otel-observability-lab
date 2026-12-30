@@ -96,12 +96,15 @@ groups:
   # Written as (total - fast) / total, NOT 1 - fast / total. The second form
   # reads 1 - 0 = "100% slow" when there is no traffic, and pages someone.
   #
-  # NOTE le="500.0", NOT le="500". Prometheus normalises `le` (and `quantile`)
+  # NOTE le="500" alone matches nothing here. Prometheus normalises `le` (and `quantile`)
   # label values to canonical float form on ingest, so the collector exposes
   # le="500" and Prometheus stores le="500.0". A selector copied from the
   # exposition endpoint matches NOTHING, the rule evaluates to an empty vector,
   # and `health` still reports "ok" - because an empty result is not an error.
   # Check with: curl -s localhost:9090/api/v1/label/le/values
+  #
+  # That happens on SCRAPE only. The Phase 7 cluster pushes with remote_write,
+  # which stores le="500" as sent, so the selector accepts both forms.
   # ---------------------------------------------------------------------------
   - name: slo_checkout_latency
     interval: 15s
@@ -110,19 +113,19 @@ groups:
         expr: |
           (
             sum(rate(http_server_duration_milliseconds_count{job="shop/gateway"}[1m]))
-            - sum(rate(http_server_duration_milliseconds_bucket{job="shop/gateway",le="500.0"}[1m]))
+            - sum(rate(http_server_duration_milliseconds_bucket{job="shop/gateway",le=~"500(\\.0)?"}[1m]))
           ) / clamp_min(sum(rate(http_server_duration_milliseconds_count{job="shop/gateway"}[1m])), 0.001)
       - record: slo:checkout_latency:bad_ratio5m
         expr: |
           (
             sum(rate(http_server_duration_milliseconds_count{job="shop/gateway"}[5m]))
-            - sum(rate(http_server_duration_milliseconds_bucket{job="shop/gateway",le="500.0"}[5m]))
+            - sum(rate(http_server_duration_milliseconds_bucket{job="shop/gateway",le=~"500(\\.0)?"}[5m]))
           ) / clamp_min(sum(rate(http_server_duration_milliseconds_count{job="shop/gateway"}[5m])), 0.001)
       - record: slo:checkout_latency:bad_ratio1h
         expr: |
           (
             sum(rate(http_server_duration_milliseconds_count{job="shop/gateway"}[1h]))
-            - sum(rate(http_server_duration_milliseconds_bucket{job="shop/gateway",le="500.0"}[1h]))
+            - sum(rate(http_server_duration_milliseconds_bucket{job="shop/gateway",le=~"500(\\.0)?"}[1h]))
           ) / clamp_min(sum(rate(http_server_duration_milliseconds_count{job="shop/gateway"}[1h])), 0.001)
       - record: slo:checkout_latency:budget_remaining1h
         expr: 1 - (slo:checkout_latency:bad_ratio1h / on() slo:checkout_latency:budget)
