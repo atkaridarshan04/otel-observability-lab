@@ -8,42 +8,25 @@ The guiding principle: **nothing is introduced until a problem demands it.** No 
 
 Everything we build exists to make this five-step drill-down possible:
 
-```mermaid
-flowchart TD
-    A["Symptom alert fires<br/><i>users are seeing checkout errors</i>"]
-    B["RED dashboard<br/><i>which service is responsible?</i>"]
-    C["Exemplar<br/><i>jump from a latency bucket to one real trace</i>"]
-    D["Trace<br/><i>which span is slow, and why?</i>"]
-    E["Logs<br/><i>the actual line, found by trace_id:</i><br/>'pool exhausted, waited 4012ms'"]
-    A --> B --> C --> D --> E
-```
+![Five steps from symptom to cause. An alert says checkout is failing. The dashboard shows which service. An exemplar picks one slow request. Its trace shows the slow step. The log line, found by the same trace_id, says the call to inventory timed out.](docs/img/golden-path.svg)
 
 If a piece of telemetry doesn't help you travel that path, it's cost without value. That is the filter for every decision here.
 
 ## The system under observation
 
-**Request path**
+<details open>
+<summary><b>Request path</b> (animated, click to hide)</summary>
 
-```mermaid
-flowchart LR
-    loadgen --> gateway --> orders
-    orders --> payments
-    orders --> inventory
-    orders --> postgres
-    inventory --> postgres[(postgres)]
-    inventory --> redis[(redis)]
-```
+![loadgen calls gateway, which calls orders. After a fraud check, orders calls payments and inventory at the same time. Inventory uses Redis and Postgres. When both calls are back, orders saves the order in Postgres and answers.](docs/img/request-path.svg)
 
-**Telemetry path**
+</details>
 
-```mermaid
-flowchart LR
-    apps(["apps"]) -->|OTLP| agent["otel-agent<br/><small>per host · cheap work only</small>"]
-    agent -->|OTLP| gateway["otel-gateway<br/><small>scaled · tail sampling · PII scrub<br/>noise filter · span metrics</small>"]
-    gateway -->|traces| tempo[(tempo)]
-    gateway -->|metrics| prometheus[(prometheus)]
-    gateway -->|logs| loki[(loki)]
-```
+<details open>
+<summary><b>Telemetry path</b> (animated, click to hide)</summary>
+
+![Apps send traces, logs and metrics to otel-agent, which passes them to otel-gateway. The gateway drops noise, hides emails, samples traces and counts requests. Traces go to Tempo, logs to Loki, and Prometheus scrapes metrics from the gateway. Grafana reads all three. Prometheus sends alerts to Alertmanager, which notifies alertsink.](docs/img/telemetry-path.svg)
+
+</details>
 
 Four small Python services, each short enough to read in full, with a topology rich enough to produce every trace shape you'll meet in production: a fan-out, a database, a cache, and a real failure surface. A load generator and (from Phase 5) an alert sink keep them company.
 
