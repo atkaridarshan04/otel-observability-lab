@@ -5,13 +5,13 @@
 # wanted it to, because there was no API to ask. Here it can, and therefore it
 # must be granted permission to.
 #
-# Three distinct needs:
-#   k8s_attributes processor  -> pods, namespaces, replicasets (to resolve the
-#                                owning Deployment name from a pod)
+# Two distinct needs, and nothing else is granted:
+#   k8s_attributes processor    -> pods, namespaces, nodes, replicasets, deployments
+#                                  (to resolve the owning Deployment from a pod)
 #   load_balancing k8s resolver -> endpointslices (to discover gateway pods)
-#   k8s_cluster receiver      -> broad read access for cluster-state metrics
-#                                (not deployed yet; granted so adding it needs
-#                                no RBAC change)
+#
+# Never add nodes/proxy for convenience: even read-only `get` on it lets the
+# holder run commands in every pod on the node.
 ---
 apiVersion: v1
 kind: ServiceAccount
@@ -22,24 +22,13 @@ kind: ClusterRole
 metadata: { name: otel-collector }
 rules:
   - apiGroups: [""]
-    resources: [pods, namespaces, nodes, nodes/stats, nodes/proxy, services, endpoints,
-                replicationcontrollers, resourcequotas, persistentvolumes,
-                persistentvolumeclaims, events]
+    resources: [pods, namespaces, nodes]
     verbs: [get, list, watch]
   - apiGroups: ["apps"]
-    resources: [replicasets, deployments, daemonsets, statefulsets]
-    verbs: [get, list, watch]
-  - apiGroups: ["extensions"]
-    resources: [replicasets]
-    verbs: [get, list, watch]
-  - apiGroups: ["batch"]
-    resources: [jobs, cronjobs]
+    resources: [replicasets, deployments]
     verbs: [get, list, watch]
   - apiGroups: ["discovery.k8s.io"]
     resources: [endpointslices]
-    verbs: [get, list, watch]
-  - apiGroups: ["autoscaling"]
-    resources: [horizontalpodautoscalers]
     verbs: [get, list, watch]
 ---
 apiVersion: rbac.authorization.k8s.io/v1

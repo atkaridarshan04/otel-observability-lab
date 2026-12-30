@@ -178,7 +178,7 @@ If your exporter isn't in that list, it isn't running, no matter what the file s
 
 > At this phase there was a single `otel-collector` service. Phase 4 splits it into `otel-agent` and `otel-gateway`, and the compose file in this repo is the final, split version — so the commands above name both tiers.
 
-**Verify your telemetry describes reality.** An earlier version of `inventory` did `SETEX` then `DEL` on every request, so the cache never served anything and `cache.hit` was *always* false. The traces were perfectly accurate — they faithfully reported a cache that did nothing. Telemetry tells you what the code does, not what you meant it to do. Checking `redis-cli DBSIZE` returned 0 is what actually found it.
+**Verify your telemetry describes reality.** An earlier version of `inventory` did `SETEX` then `DEL` on every request, so the cache never served anything and `cache.hit` was *always* false. The traces were perfectly accurate — they faithfully reported a cache that did nothing. The next version had the opposite bug: every order renewed the TTL, so a busy key never expired and `cache.hit` was almost always *true*. Telemetry tells you what the code does, not what you meant it to do. Checking `redis-cli DBSIZE` returned 0 is what actually found it.
 
 ## Exercises
 

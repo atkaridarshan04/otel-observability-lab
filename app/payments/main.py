@@ -4,7 +4,6 @@ Failure behaviour is driven entirely by environment variables so that the Phase 
 chaos scripts can induce incidents without touching code or rebuilding images.
 """
 import asyncio
-import logging
 import os
 import random
 

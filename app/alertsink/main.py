@@ -7,7 +7,6 @@ what a resolution looks like.
 
     docker compose logs -f alertsink
 """
-import logging
 import os
 from typing import Any
 

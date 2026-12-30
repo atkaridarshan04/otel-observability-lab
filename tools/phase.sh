@@ -21,7 +21,7 @@ set -euo pipefail
 if [[ "${PHASE_SH_REEXEC:-}" != "1" ]]; then
   _root="$(git rev-parse --show-toplevel 2>/dev/null)" || {
     echo "phase.sh must be run from inside the repository" >&2; exit 1; }
-  _tmp="$(mktemp -t phase)"
+  _tmp="$(mktemp -t phase.XXXXXX)"
   cp "${BASH_SOURCE[0]}" "$_tmp"
   chmod +x "$_tmp"
   PHASE_SH_REEXEC=1 PHASE_SH_ROOT="$_root" exec "$_tmp" "$@"
@@ -41,7 +41,9 @@ dim()  { printf '\033[2m%s\033[0m\n' "$*"; }
 _exclude="$ROOT/.git/info/exclude"
 grep -qxF 'tools/phase.sh' "$_exclude" 2>/dev/null || echo 'tools/phase.sh' >> "$_exclude"
 
+# Only when missing: on `main` the checked-out copy may be newer than this one.
 reinstall_self() {
+  [[ -e "$ROOT/tools/phase.sh" ]] && return
   mkdir -p "$ROOT/tools"
   cp "$0" "$ROOT/tools/phase.sh"
   chmod +x "$ROOT/tools/phase.sh"
@@ -80,6 +82,10 @@ if ! git diff --quiet -- lab/.env 2>/dev/null; then
   git stash push -q -m "phase.sh: lab/.env" -- lab/.env
   dim "    stashed your lab/.env edits (recover with: git stash pop)"
 fi
+
+# chaos.py's marker. Its knobs were just stashed and the stack is about to go,
+# and phases 0-5 do not gitignore it, so it would block the next move.
+rm -f "$LAB/.chaos-active"
 
 if [[ -n "$(git status --porcelain)" ]]; then
   echo "You have uncommitted changes. Commit, stash, or discard them first:" >&2

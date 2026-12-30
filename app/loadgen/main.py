@@ -1,6 +1,5 @@
 """loadgen - drives steady traffic at the gateway so there is always something to observe."""
 import asyncio
-import logging
 import os
 import random
 
@@ -45,7 +44,10 @@ async def main() -> None:
                 await one_request(client)
 
         while True:
-            asyncio.create_task(guarded())
+            # Skip, never queue: a backlog built up during an incident would all
+            # be sent the moment the system recovers.
+            if not sem.locked():
+                asyncio.create_task(guarded())
             await asyncio.sleep(1.0 / RPS)
 
 

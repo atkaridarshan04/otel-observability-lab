@@ -221,7 +221,7 @@
     },
     {
       "type": "stat",
-      "title": "Max queue depth",
+      "title": "Fullest export queue",
       "description": "Growing rather than draining means the backend is slower than ingest. Dropped data is what happens next.",
       "datasource": {
         "type": "prometheus",
@@ -235,7 +235,7 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": null,
+          "unit": "percentunit",
           "decimals": 0,
           "thresholds": {
             "mode": "absolute",
@@ -246,11 +246,11 @@
               },
               {
                 "color": "yellow",
-                "value": 500
+                "value": 0.5
               },
               {
                 "color": "red",
-                "value": 2000
+                "value": 0.75
               }
             ]
           },
@@ -278,7 +278,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(otelcol_exporter_queue_size)",
+          "expr": "max(max by (tier, exporter) (otelcol_exporter_queue_size) / max by (tier, exporter) (otelcol_exporter_queue_capacity))",
           "legendFormat": "",
           "editorMode": "code",
           "range": true,

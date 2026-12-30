@@ -5,7 +5,6 @@ different traces, which is the cleanest possible demonstration of why a latency
 AVERAGE lies to you and a histogram does not.
 """
 import asyncio
-import logging
 import os
 from contextlib import asynccontextmanager
 
@@ -92,22 +91,28 @@ async def reserve(req: ReserveRequest) -> dict:
 
     set_attrs(**{"inventory.stock_available": stock})
 
-    if stock < req.qty:
+    remaining = None
+    if stock >= req.qty:
+        async with state["db"].acquire() as conn:
+            # Same again on the write path, which EVERY order takes regardless of
+            # whether the cache hit. This is what makes pool contention universal
+            # rather than limited to cache misses.
+            if SLOW_QUERY_MS:
+                await asyncio.sleep(SLOW_QUERY_MS / 1000)
+            # The cached number is only a hint. The stock check that counts is in
+            # the UPDATE itself, so two parallel requests cannot both take the last item.
+            remaining = await conn.fetchval(
+                "UPDATE inventory SET stock = stock - $1 WHERE sku = $2 AND stock >= $1 RETURNING stock",
+                req.qty, req.sku)
+    if remaining is None:
         log.warning("out of stock", extra={"sku": req.sku, "requested": req.qty, "available": stock})
         raise HTTPException(status_code=409, detail="out of stock")
 
-    async with state["db"].acquire() as conn:
-        # Same again on the write path, which EVERY request takes regardless of
-        # whether the cache hit. This is what makes pool contention universal
-        # rather than limited to cache misses.
-        if SLOW_QUERY_MS:
-            await asyncio.sleep(SLOW_QUERY_MS / 1000)
-        await conn.execute("UPDATE inventory SET stock = stock - $1 WHERE sku = $2", req.qty, req.sku)
-
     # Write-THROUGH, not invalidate. An earlier version of this deleted the key
     # here, which meant every single request was a cache miss and the cache was
-    # decorative. With a short TTL this gives a realistic mix of hits and misses,
-    # which is exactly the bimodal latency distribution Phase 2 needs.
-    await state["cache"].setex(cache_key, CACHE_TTL_S, stock - req.qty)
+    # decorative. keepttl leaves the original expiry running: renewing it on every
+    # order means a busy key never expires and there are no misses at all. xx
+    # skips the write if the key has just expired, or it would be stored forever.
+    await state["cache"].set(cache_key, remaining, xx=True, keepttl=True)
 
-    return {"sku": req.sku, "reserved": req.qty, "remaining": stock - req.qty}
+    return {"sku": req.sku, "reserved": req.qty, "remaining": remaining}

@@ -253,7 +253,7 @@ A collector silently dropping data looks exactly like a quiet system. The **Tele
 ```promql
 sum by (tier) (rate(otelcol_receiver_refused_spans[1m]))    # pushback — data loss happening NOW
 sum(rate(otelcol_exporter_send_failed_spans[1m]))           # delivery failures
-max(otelcol_exporter_queue_size)                            # growing = backend slower than ingest
+max(otelcol_exporter_queue_size / otelcol_exporter_queue_capacity)   # growing = backend slower than ingest
 sum(rate(otelcol_exporter_sent_spans{exporter="otlp/tempo"}[2m]))
   / sum(rate(otelcol_receiver_accepted_spans{tier="gateway"}[2m]))   # sampling keep-rate
 ```

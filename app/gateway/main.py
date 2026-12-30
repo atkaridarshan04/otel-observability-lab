@@ -3,12 +3,12 @@
 This is plain FastAPI. There is not one line of OpenTelemetry in this file,
 and there never will be - the edge has no business context worth annotating.
 """
-import logging
 import os
+from typing import Literal
 
 import httpx
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from otelkit import get_logger
 
@@ -23,9 +23,11 @@ client = httpx.AsyncClient(timeout=UPSTREAM_TIMEOUT_S)
 
 class CheckoutRequest(BaseModel):
     customer_id: str
-    sku: str
-    qty: int = 1
-    tier: str = "standard"
+    # sku and tier become metric labels in orders, so an unchecked value here is
+    # an unbounded label there. A negative qty would ADD stock.
+    sku: Literal["SKU-TELESCOPE", "SKU-TRIPOD", "SKU-EYEPIECE", "SKU-FILTER", "SKU-STARMAP"]
+    qty: int = Field(1, gt=0, le=100)
+    tier: Literal["standard", "premium", "enterprise"] = "standard"
 
 
 @app.get("/health")

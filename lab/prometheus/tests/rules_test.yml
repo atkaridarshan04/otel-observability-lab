@@ -1,0 +1,91 @@
+# A rule that returns nothing still reports health "ok", so these silences can
+# only be caught by feeding the rules made-up series:
+#
+#   docker run --rm -v "$PWD/lab/prometheus:/p:ro" --entrypoint promtool \
+#     prom/prometheus:v3.15.0 test rules /p/tests/rules_test.yml
+rule_files:
+  - ../rules/*.yml
+evaluation_interval: 15s
+
+tests:
+  - name: no traffic is not an outage
+    interval: 15s
+    input_series:
+      - series: 'http_server_duration_milliseconds_count{job="shop/gateway",http_status_code="200"}'
+        values: '500x80'
+      - series: 'http_server_duration_milliseconds_bucket{job="shop/gateway",http_status_code="200",le="500.0"}'
+        values: '500x80'
+    alert_rule_test:
+      - { alertname: LabCheckoutLatencyBudgetBurnFast, eval_time: 15m, exp_alerts: [] }
+      - { alertname: CheckoutLatencyBudgetBurnFast, eval_time: 15m, exp_alerts: [] }
+    promql_expr_test:
+      - expr: slo:checkout_latency:bad_ratio5m
+        eval_time: 15m
+        exp_samples: [{ labels: 'slo:checkout_latency:bad_ratio5m', value: 0 }]
+
+  - name: half the checkouts are slow
+    interval: 15s
+    input_series:
+      - series: 'http_server_duration_milliseconds_count{job="shop/gateway",http_status_code="200"}'
+        values: '0+60x80'
+      - series: 'http_server_duration_milliseconds_bucket{job="shop/gateway",http_status_code="200",le="500.0"}'
+        values: '0+30x80'
+    promql_expr_test:
+      - expr: slo:checkout_latency:bad_ratio5m
+        eval_time: 15m
+        exp_samples: [{ labels: 'slo:checkout_latency:bad_ratio5m', value: 0.5 }]
+      - expr: count(ALERTS{alertname="LabCheckoutLatencyBudgetBurnFast",alertstate="firing"})
+        eval_time: 15m
+        exp_samples: [{ value: 1 }]
+
+  - name: metrics pushed from Kubernetes carry le="500", not le="500.0"
+    interval: 15s
+    input_series:
+      - series: 'http_server_duration_milliseconds_count{job="shop/gateway",http_status_code="200"}'
+        values: '0+60x80'
+      - series: 'http_server_duration_milliseconds_bucket{job="shop/gateway",http_status_code="200",le="500"}'
+        values: '0+30x80'
+    promql_expr_test:
+      - expr: slo:checkout_latency:bad_ratio5m
+        eval_time: 15m
+        exp_samples: [{ labels: 'slo:checkout_latency:bad_ratio5m', value: 0.5 }]
+
+  - name: traffic flows but no order was ever placed
+    interval: 15s
+    input_series:
+      - series: 'http_server_duration_milliseconds_count{job="shop/gateway",http_status_code="403",http_target="/checkout"}'
+        values: '0+75x120'
+      - series: 'orders_rejected_total{reason="fraud"}'
+        values: '0+75x120'
+    promql_expr_test:
+      - expr: count by (alertname) (ALERTS{alertname=~"Order.*",alertstate="firing"})
+        eval_time: 25m
+        exp_samples:
+          - { labels: '{alertname="OrdersStopped"}', value: 1 }
+          - { labels: '{alertname="OrderRejectionSpike"}', value: 1 }
+
+  - name: agent queue nearly full, gateway queue at the same count is not
+    interval: 15s
+    input_series:
+      - series: 'otelcol_exporter_queue_size{tier="agent",exporter="otlp/gateway"}'
+        values: '900x60'
+      - series: 'otelcol_exporter_queue_capacity{tier="agent",exporter="otlp/gateway"}'
+        values: '1000x60'
+      - series: 'otelcol_exporter_queue_size{tier="gateway",exporter="otlp/tempo"}'
+        values: '900x60'
+      - series: 'otelcol_exporter_queue_capacity{tier="gateway",exporter="otlp/tempo"}'
+        values: '2000x60'
+    promql_expr_test:
+      - expr: count by (tier) (ALERTS{alertname="TelemetryQueueFilling",alertstate="firing"})
+        eval_time: 10m
+        exp_samples: [{ labels: '{tier="agent"}', value: 1 }]
+
+  - name: Loki rejects logs
+    interval: 15s
+    input_series:
+      - series: 'otelcol_exporter_send_failed_log_records{tier="gateway",exporter="otlphttp/loki"}'
+        values: '0+10x60'
+    promql_expr_test:
+      - expr: count by (exporter) (ALERTS{alertname="TelemetryExportFailing",alertstate="firing"})
+        eval_time: 12m
+        exp_samples: [{ labels: '{exporter="otlphttp/loki"}', value: 1 }]

@@ -13,12 +13,14 @@ works, correlation is wired correctly; if it does not, something in the chain
 import json
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
 LOKI = "http://localhost:3100"
 TEMPO = "http://localhost:3200"
 WINDOW_S = 900
+SETTLE_S = 15  # tail sampling holds a trace for 5s, then batches it, before Tempo has it
 
 
 def get(url):
@@ -34,15 +36,26 @@ def loki(query, now, limit=50):
 def main() -> None:
     now = int(time.time())
 
-    streams = loki('{service_namespace="shop"} | severity_text=~"WARN|ERROR"', now, 20)
-    pick = next((s for s in streams if s["stream"].get("trace_id")), None)
-    if not pick:
+    streams = loki('{service_namespace="shop", service_name!="alertsink"} | severity_text=~"WARN|ERROR"',
+                   now - SETTLE_S, 20)
+    picks = [s for s in streams if s["stream"].get("trace_id")]
+    if not picks:
         print("No WARN/ERROR log carrying a trace_id in the last 15 minutes.")
         print("Either the system is healthy, or correlation is broken. Run a chaos")
         print("scenario from chaos/ and try again.")
         sys.exit(1)
 
-    tid = pick["stream"]["trace_id"]
+    # One missing trace is normal: tail sampling may have dropped it.
+    for pick in picks:
+        tid = pick["stream"]["trace_id"]
+        try:
+            trace = get(f"{TEMPO}/api/traces/{tid}")
+            break
+        except urllib.error.HTTPError:
+            continue
+    else:
+        sys.exit(f"None of {len(picks)} trace_ids from Loki resolve in Tempo: correlation is broken.")
+
     s = pick["stream"]
 
     print("=" * 72)
@@ -61,7 +74,6 @@ def main() -> None:
     print("=" * 72)
     print("STEP 2 — the SAME trace_id resolves in Tempo")
     print("=" * 72)
-    trace = get(f"{TEMPO}/api/traces/{tid}")
     rows = []
     for batch in trace.get("batches", []):
         svc = next((a["value"].get("stringValue") for a in batch["resource"]["attributes"]

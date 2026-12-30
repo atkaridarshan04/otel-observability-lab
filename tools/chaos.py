@@ -17,6 +17,7 @@ import pathlib
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -27,22 +28,27 @@ LAB = ROOT / "lab"
 ENV = LAB / ".env"
 SPEC = yaml.safe_load((ROOT / "chaos" / "scenarios.yaml").read_text())
 
-PROM, TEMPO, LOKI, ALERTS = (
+PROM, TEMPO, LOKI = (
     "http://localhost:9090", "http://localhost:3200",
-    "http://localhost:3100", "http://localhost:8081")
+    "http://localhost:3100")
 
 
 # ----------------------------------------------------------------- helpers --
-def compose(*args: str) -> str:
-    return subprocess.run(["docker", "compose", *args], cwd=LAB,
-                          capture_output=True, text=True).stdout
+def compose(*args: str) -> None:
+    r = subprocess.run(["docker", "compose", *args], cwd=LAB, capture_output=True, text=True)
+    if r.returncode:
+        sys.exit(f"docker compose {' '.join(args)} failed:\n{r.stderr}")
 
 
 def get(url: str, timeout: int = 20):
     try:
         return json.load(urllib.request.urlopen(url, timeout=timeout))
-    except Exception:
+    except urllib.error.HTTPError as exc:
+        print(f"  !! {url.split('?')[0]} answered {exc.code}")
         return None
+    except OSError as exc:
+        # Never carry on: a backend that is down reads as "0% errors, no alerts".
+        sys.exit(f"cannot reach {url.split('?')[0]}: {exc}")
 
 
 def promq(query: str):
@@ -95,18 +101,15 @@ def cmd_start(name: str) -> None:
     print(f"\n=== {s['title']} ===")
     print(f"{' '.join(s['story'].split())}\n")
 
-    if s.get("env"):
-        set_env(s["env"])
-        print("  env changes:")
-        for k, v in s["env"].items():
-            print(f"    {k}={v}")
-    if s.get("stop_services"):
-        for svc in s["stop_services"]:
-            compose("stop", svc)
-            print(f"  stopped container: {svc}")
-    if s.get("restart"):
-        compose("up", "-d", *s["restart"])
-        print(f"  recreated: {', '.join(s['restart'])}")
+    # From the defaults, so a scenario started on top of another replaces it.
+    # `up -d` recreates only the services whose environment changed.
+    set_env({**SPEC["defaults"], **s.get("env", {})})
+    compose("up", "-d")
+    for k, v in s.get("env", {}).items():
+        print(f"  set {k}={v}")
+    for svc in s.get("stop_services", []):
+        compose("stop", svc)
+        print(f"  stopped container: {svc}")
 
     (LAB / ".chaos-active").write_text(name)
     print(f"\n  WATCH FOR: {' '.join(s['look_for'].split())}")
@@ -116,15 +119,8 @@ def cmd_start(name: str) -> None:
 
 def cmd_stop() -> None:
     set_env(SPEC["defaults"])
-    marker = LAB / ".chaos-active"
-    active = marker.read_text().strip() if marker.exists() else None
-    if active:
-        s = find(active)
-        for svc in s.get("stop_services", []):
-            compose("start", svc)
-            print(f"  started container: {svc}")
-        marker.unlink()
     compose("up", "-d")
+    (LAB / ".chaos-active").unlink(missing_ok=True)
     print("  all knobs restored to healthy defaults; services recreated")
     print("  (metrics keep their history - windows take a few minutes to decay)\n")
 
@@ -254,7 +250,7 @@ def main() -> None:
     cmd = sys.argv[1]
     if cmd == "list":
         cmd_list()
-    elif cmd == "start":
+    elif cmd == "start" and len(sys.argv) > 2:
         cmd_start(sys.argv[2])
     elif cmd == "stop":
         cmd_stop()

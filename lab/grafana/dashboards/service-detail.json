@@ -77,7 +77,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(http_server_duration_milliseconds_count{job=\"$service\"}[1m]))",
+          "expr": "sum(rate(http_server_duration_milliseconds_count{job=\"shop/$service\"}[1m]))",
           "legendFormat": "",
           "editorMode": "code",
           "range": true,
@@ -144,7 +144,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(http_server_duration_milliseconds_count{job=\"$service\",http_status_code=~\"5..\"}[1m])) / clamp_min(sum(rate(http_server_duration_milliseconds_count{job=\"$service\"}[1m])), 0.001)",
+          "expr": "sum(rate(http_server_duration_milliseconds_count{job=\"shop/$service\",http_status_code=~\"5..\"}[1m])) / clamp_min(sum(rate(http_server_duration_milliseconds_count{job=\"shop/$service\"}[1m])), 0.001)",
           "legendFormat": "",
           "editorMode": "code",
           "range": true,
@@ -211,7 +211,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_duration_milliseconds_bucket{job=\"$service\"}[1m])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_duration_milliseconds_bucket{job=\"shop/$service\"}[1m])))",
           "legendFormat": "",
           "editorMode": "code",
           "range": true,
@@ -278,7 +278,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.99, sum by (le) (rate(http_server_duration_milliseconds_bucket{job=\"$service\"}[1m])))",
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(http_server_duration_milliseconds_bucket{job=\"shop/$service\"}[1m])))",
           "legendFormat": "",
           "editorMode": "code",
           "range": true,
@@ -337,7 +337,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(http_server_active_requests{job=\"$service\"})",
+          "expr": "sum(http_server_active_requests{job=\"shop/$service\"})",
           "legendFormat": "",
           "editorMode": "code",
           "range": true,
@@ -348,7 +348,7 @@
     {
       "type": "stat",
       "title": "Log errors/sec",
-      "description": "Error log volume across the shop.",
+      "description": "Error log volume from this service.",
       "datasource": {
         "type": "loki",
         "uid": "loki"
@@ -396,7 +396,7 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "sum(rate({service_name=~\".*\", service_namespace=\"shop\"} | severity_text=\"ERROR\" [1m]))",
+          "expr": "sum(rate({service_name=\"$service\"} | severity_text=\"ERROR\" [1m]))",
           "legendFormat": "",
           "editorMode": "code",
           "range": true,
@@ -454,7 +454,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (http_status_code) (rate(http_server_duration_milliseconds_count{job=\"$service\"}[1m]))",
+          "expr": "sum by (http_status_code) (rate(http_server_duration_milliseconds_count{job=\"shop/$service\"}[1m]))",
           "legendFormat": "{{http_status_code}}",
           "editorMode": "code",
           "range": true,
@@ -512,7 +512,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.50, sum by (le) (rate(http_server_duration_milliseconds_bucket{job=\"$service\"}[1m])))",
+          "expr": "histogram_quantile(0.50, sum by (le) (rate(http_server_duration_milliseconds_bucket{job=\"shop/$service\"}[1m])))",
           "legendFormat": "p50",
           "editorMode": "code",
           "range": true,
@@ -524,7 +524,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.90, sum by (le) (rate(http_server_duration_milliseconds_bucket{job=\"$service\"}[1m])))",
+          "expr": "histogram_quantile(0.90, sum by (le) (rate(http_server_duration_milliseconds_bucket{job=\"shop/$service\"}[1m])))",
           "legendFormat": "p90",
           "editorMode": "code",
           "range": true,
@@ -536,7 +536,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.99, sum by (le) (rate(http_server_duration_milliseconds_bucket{job=\"$service\"}[1m])))",
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(http_server_duration_milliseconds_bucket{job=\"shop/$service\"}[1m])))",
           "legendFormat": "p99",
           "editorMode": "code",
           "range": true,
@@ -606,7 +606,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (http_host) (rate(http_client_duration_milliseconds_count{job=\"$service\"}[1m]))",
+          "expr": "sum by (http_host) (rate(http_client_duration_milliseconds_count{job=\"shop/$service\"}[1m]))",
           "legendFormat": "-> {{http_host}}",
           "editorMode": "code",
           "range": true,
@@ -664,7 +664,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (http_host, le) (rate(http_client_duration_milliseconds_bucket{job=\"$service\"}[1m])))",
+          "expr": "histogram_quantile(0.95, sum by (http_host, le) (rate(http_client_duration_milliseconds_bucket{job=\"shop/$service\"}[1m])))",
           "legendFormat": "-> {{http_host}}",
           "editorMode": "code",
           "range": true,
@@ -714,7 +714,7 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "{service_name=~\"${service:regex}\"} | severity_text=~\"ERROR|WARN\"",
+          "expr": "{service_name=\"$service\"} | severity_text=~\"ERROR|WARN\"",
           "queryType": "range",
           "editorMode": "code"
         }
@@ -735,12 +735,13 @@
           "query": "label_values(http_server_duration_milliseconds_count, job)",
           "refId": "A"
         },
+        "regex": "shop/(.*)",
         "refresh": 1,
         "includeAll": false,
         "multi": false,
         "current": {
-          "text": "shop/gateway",
-          "value": "shop/gateway"
+          "text": "gateway",
+          "value": "gateway"
         }
       }
     ]

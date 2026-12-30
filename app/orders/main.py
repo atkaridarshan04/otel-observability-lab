@@ -5,7 +5,6 @@ That fan-out is what makes a trace worth looking at: you get a waterfall with tw
 parallel children, and the request is only as fast as the slower of the two.
 """
 import asyncio
-import logging
 import os
 import random
 import uuid
@@ -122,25 +121,22 @@ async def call_with_retries(http, name: str, url: str, payload: dict):
     storm is visible in the trace waterfall as repeated identical child spans -
     which is usually how people discover they have one.
     """
-    last = None
     for attempt in range(RETRY_ATTEMPTS + 1):
         try:
             resp = await http.post(url, json=payload)
             if resp.status_code < 500 or attempt == RETRY_ATTEMPTS:
-                if attempt:
+                if attempt and resp.status_code < 500:
                     add_event("upstream.retry_succeeded", dependency=name, attempts=attempt + 1)
                 return resp
             add_event("upstream.retry", dependency=name, attempt=attempt + 1,
                       status=resp.status_code)
         except Exception as exc:
-            last = exc
             if attempt == RETRY_ATTEMPTS:
                 return exc
             add_event("upstream.retry", dependency=name, attempt=attempt + 1,
                       error=type(exc).__name__)
         if RETRY_BACKOFF_MS:
             await asyncio.sleep(RETRY_BACKOFF_MS / 1000)
-    return last
 
 
 @traced("fraud.check", component="risk")
