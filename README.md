@@ -29,6 +29,7 @@ flowchart LR
     loadgen --> gateway --> orders
     orders --> payments
     orders --> inventory
+    orders --> postgres
     inventory --> postgres[(postgres)]
     inventory --> redis[(redis)]
 ```
