@@ -48,12 +48,8 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
-                "value": null
-              },
-              {
                 "color": "red",
-                "value": -10
+                "value": null
               },
               {
                 "color": "orange",
@@ -123,12 +119,8 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
-                "value": null
-              },
-              {
                 "color": "red",
-                "value": -10
+                "value": null
               },
               {
                 "color": "orange",

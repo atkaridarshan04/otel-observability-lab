@@ -49,8 +49,8 @@ def ts(title, ds, exprs, gp, unit=None, desc="", exemplar=False, stack=False, de
     }
 
 
-def stat(title, ds, exprs, gp, unit=None, desc="", thresholds=None, decimals=None):
-    steps = [{"color": "green", "value": None}]
+def stat(title, ds, exprs, gp, unit=None, desc="", thresholds=None, decimals=None, base="green"):
+    steps = [{"color": base, "value": None}]
     for color, value in (thresholds or []):
         steps.append({"color": color, "value": value})
     return {
@@ -144,13 +144,13 @@ dashboard("red-overview", "RED overview — shop", red)
 
 
 # ------------------------------------------------------ 2. Service detail ----
-JOB = '{job="$service"}'
+JOB = '{job="shop/$service"}'
 svc = [
     row("$service — RED", 0),
     stat("Request rate", PROM, [(f"sum(rate({HSD}_count{JOB}[1m]))", "")], g(4, 4, 0, 1), "reqps",
          "Traffic into this service.", decimals=2),
     stat("Error rate (5xx)", PROM,
-         [(f'sum(rate({HSD}_count{{job="$service",http_status_code=~"5.."}}[1m])) / clamp_min(sum(rate({HSD}_count{JOB}[1m])), 0.001)', "")],
+         [(f'sum(rate({HSD}_count{{job="shop/$service",http_status_code=~"5.."}}[1m])) / clamp_min(sum(rate({HSD}_count{JOB}[1m])), 0.001)', "")],
          g(4, 4, 4, 1), "percentunit", "Fraction of requests failing with 5xx.",
          thresholds=[("yellow", 0.01), ("red", 0.05)], decimals=3),
     stat("p95 latency", PROM,
@@ -164,8 +164,8 @@ svc = [
     stat("In-flight requests", PROM, [(f"sum(http_server_active_requests{JOB})", "")], g(4, 4, 16, 1),
          None, "Concurrency. A rising floor here while rate is flat means requests are piling up — the earliest saturation signal you get.", decimals=0),
     stat("Log errors/sec", LOKI,
-         [(f'sum(rate({{service_name=~".*", {SHOP}}} | severity_text="ERROR" [1m]))', "")],
-         g(4, 4, 20, 1), None, "Error log volume across the shop.", decimals=2),
+         [(f'sum(rate({{service_name="$service"}} | severity_text="ERROR" [1m]))', "")],
+         g(4, 4, 20, 1), None, "Error log volume from this service.", decimals=2),
 
     ts("Rate by status code", PROM,
        [(f"sum by (http_status_code) (rate({HSD}_count{JOB}[1m]))", "{{http_status_code}}")],
@@ -190,14 +190,16 @@ svc = [
 
     row("$service — logs", 22),
     logs("Errors and warnings from $service",
-         '{service_name=~"${service:regex}"} | severity_text=~"ERROR|WARN"', g(9, 24, 0, 23),
+         '{service_name="$service"} | severity_text=~"ERROR|WARN"', g(9, 24, 0, 23),
          "Filtered to this service. Expand a line to follow trace_id into Tempo."),
 ]
 service_var = [{
     "name": "service", "label": "Service", "type": "query", "datasource": PROM,
     "query": {"query": f"label_values({HSD}_count, job)", "refId": "A"},
+    # Prometheus calls it shop/orders, Loki calls it orders. Keep the short name.
+    "regex": "shop/(.*)",
     "refresh": 1, "includeAll": False, "multi": False,
-    "current": {"text": "shop/gateway", "value": "shop/gateway"},
+    "current": {"text": "gateway", "value": "gateway"},
 }]
 dashboard("service-detail", "Service detail", svc, templating=service_var)
 
@@ -220,10 +222,11 @@ pipe = [
          g(4, 6, 12, 1), None,
          "Spans that could not be delivered. With a persistent queue these are retried; without one they are gone.",
          thresholds=[("yellow", 0.001), ("red", 1)], decimals=2),
-    stat("Max queue depth", PROM, [("max(otelcol_exporter_queue_size)", "")],
-         g(4, 6, 18, 1), None,
+    stat("Fullest export queue", PROM,
+         [("max(max by (tier, exporter) (otelcol_exporter_queue_size) / max by (tier, exporter) (otelcol_exporter_queue_capacity))", "")],
+         g(4, 6, 18, 1), "percentunit",
          "Growing rather than draining means the backend is slower than ingest. Dropped data is what happens next.",
-         thresholds=[("yellow", 500), ("red", 2000)], decimals=0),
+         thresholds=[("yellow", 0.5), ("red", 0.75)], decimals=0),
 
     row("Flow through the two tiers", 5),
     ts("Spans/sec received by tier", PROM,
@@ -300,11 +303,11 @@ slo = [
     stat("Availability budget remaining (6h)", PROM,
          [("slo:checkout_availability:budget_remaining6h", "")], g(5, 6, 0, 1), "percentunit",
          "1.0 = untouched, 0 = exhausted, negative = overspent. This is the number that settles 'ship the feature or fix reliability' without anyone having to argue about it.",
-         thresholds=[("red", -10), ("orange", 0.0), ("yellow", 0.25), ("green", 0.5)], decimals=3),
+         base="red", thresholds=[("orange", 0.0), ("yellow", 0.25), ("green", 0.5)], decimals=3),
     stat("Latency budget remaining (1h)", PROM,
          [("slo:checkout_latency:budget_remaining1h", "")], g(5, 6, 6, 1), "percentunit",
          "Same idea for the 'under 500ms' objective.",
-         thresholds=[("red", -10), ("orange", 0.0), ("yellow", 0.25), ("green", 0.5)], decimals=3),
+         base="red", thresholds=[("orange", 0.0), ("yellow", 0.25), ("green", 0.5)], decimals=3),
     stat("Burn rate (1h)", PROM, [("slo:checkout_availability:burn_rate1h", "")],
          g(5, 6, 12, 1), None,
          "1 = the budget runs out exactly at the end of the period. 14.4 = gone in about two days. This is what the fast-burn page triggers on.",
