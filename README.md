@@ -135,6 +135,7 @@ This shows the directories, plus the files that *are* the point of their directo
 │   │   ├── agent.yaml        # agent tier: per host, cheap work only
 │   │   └── gateway.yaml      # gateway tier: tail sampling, PII scrub, span metrics
 │   ├── prometheus/rules/     # SLI recording rules + burn-rate alerts
+│   ├── prometheus/tests/     # promtool tests for those rules
 │   ├── alertmanager/         # routing, grouping, inhibition
 │   ├── grafana/              # provisioned datasources + generated dashboards
 │   └── tempo/ loki/ postgres/
@@ -151,6 +152,8 @@ This shows the directories, plus the files that *are* the point of their directo
 ```
 
 ## Where to look
+
+Everything listens on `127.0.0.1` only, because nothing here has real authentication. `BACKEND_BIND` in `lab/.env` is the one exception, and only Phase 7 needs it.
 
 | | |
 |---|---|
@@ -236,12 +239,9 @@ Do this until it stops feeling like magic. Every later UI is just a faster versi
 
 ```bash
 kind create cluster --config k8s/kind-cluster.yaml
-# install cert-manager + the OTel Operator, then:
-kubectl apply -f k8s/rbac.yaml -f k8s/external-backends.yaml \
-              -f k8s/collectors.yaml -f k8s/instrumentation.yaml -f k8s/app.yaml
 ```
 
-The full steps are in [the Phase 7 doc](docs/07-kubernetes.md). The headline: `k8s/app.yaml` contains **zero OpenTelemetry configuration**. Each Deployment carries one annotation:
+The full steps are in [the Phase 7 doc](docs/07-kubernetes.md#setup): opening the backends to the cluster, cert-manager, the OTel Operator, and the manifests in the right order. The headline: `k8s/app.yaml` contains **zero OpenTelemetry configuration**. Each Deployment carries one annotation:
 
 ```yaml
 instrumentation.opentelemetry.io/inject-python: "true"
@@ -276,7 +276,7 @@ topk(10, count by (__name__)({__name__=~".+"}))          # cardinality offenders
 # pipeline integrity: the four numbers that matter
 sum by (tier) (rate(otelcol_receiver_refused_spans[1m]))         # data loss NOW
 sum(rate(otelcol_exporter_send_failed_spans[1m]))
-max(otelcol_exporter_queue_size)
+max(otelcol_exporter_queue_size / otelcol_exporter_queue_capacity)
 sum(rate(otelcol_exporter_sent_spans{exporter="otlp/tempo"}[2m]))
   / sum(rate(otelcol_receiver_accepted_spans{tier="gateway"}[2m]))  # sampling keep-rate
 

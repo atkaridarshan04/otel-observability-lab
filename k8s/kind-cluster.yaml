@@ -8,13 +8,8 @@ apiVersion: kind.x-k8s.io/v1alpha4
 name: otel-lab
 nodes:
   - role: control-plane
-    kubeadmConfigPatches:
-      - |
-        kind: InitConfiguration
-        nodeRegistration:
-          kubeletExtraArgs:
-            node-labels: "ingress-ready=true"
     extraPortMappings:
-      - containerPort: 30300   # Grafana-in-cluster, if you ever add one
-        hostPort: 30300
+      - containerPort: 30080   # the app: gateway's NodePort in app.yaml
+        hostPort: 30080
+        listenAddress: 127.0.0.1
   - role: worker

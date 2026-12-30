@@ -15,7 +15,8 @@
 #   is unreachable". A connectivity test that passes under curl and fails under
 #   gRPC is a genuinely confusing hour - test with the protocol you will use.
 #
-# The address below is the kind network's IPv4 gateway. Re-derive it with:
+# The address below is the kind network's IPv4 gateway on ONE machine, and yours
+# may differ. docs/07-kubernetes.md fills it in at apply time. Look it up with:
 #   docker network inspect kind -f '{{range .IPAM.Config}}{{.Gateway}} {{end}}'
 # =============================================================================
 ---

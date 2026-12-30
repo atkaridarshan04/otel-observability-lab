@@ -47,9 +47,17 @@ loki       :3100
 prometheus :9090    (--web.enable-remote-write-receiver)
 ```
 
-The app itself is reachable from outside the cluster through `gateway`'s Service, `type: NodePort` on `:30080` — same image, same port, now fronted by Kubernetes instead of Docker Compose.
+The app itself is reachable from outside the cluster through `gateway`'s Service, `type: NodePort` on `:30080`, which `kind-cluster.yaml` maps to <http://localhost:30080> — same image, now fronted by Kubernetes instead of Docker Compose.
 
 ## Setup
+
+The cluster writes to three backends in the Compose stack, which by default listen on `127.0.0.1` only. Open them first, and check the images exist:
+
+```bash
+sed -i '' 's/^BACKEND_BIND=.*/BACKEND_BIND=0.0.0.0/' lab/.env     # also reachable from your network: undo it afterwards
+docker compose -f lab/docker-compose.yml up -d --build
+docker compose -f lab/docker-compose.yml stop loadgen gateway orders payments inventory     # see trap 4
+```
 
 ```bash
 kind create cluster --config k8s/kind-cluster.yaml
@@ -67,13 +75,15 @@ kubectl create namespace observability
 kubectl create configmap pg-init --from-file=init.sql=lab/postgres/init.sql -n shop
 
 kubectl apply -f k8s/rbac.yaml
-kubectl apply -f k8s/external-backends.yaml
+# the kind network's gateway differs per machine, so fill in yours (see trap 2)
+GW=$(docker network inspect kind -f '{{range .IPAM.Config}}{{println .Gateway}}{{end}}' | grep -F .)
+sed "s/172\.19\.0\.1/$GW/" k8s/external-backends.yaml | kubectl apply -f -
 kubectl apply -f k8s/collectors.yaml
 kubectl apply -f k8s/instrumentation.yaml    # BEFORE the app — see below
 kubectl apply -f k8s/app.yaml
 ```
 
-Teardown: `kind delete cluster --name otel-lab`.
+Teardown: `kind delete cluster --name otel-lab`, then set `BACKEND_BIND` back to `127.0.0.1`.
 
 ## The headline: instrumentation by annotation
 
@@ -183,14 +193,18 @@ There is no Docker log driver to lean on. The agent reads container stdout strai
 ```yaml
 file_log:
   include: [/var/log/pods/*/*/*.log]
-  exclude: [/var/log/pods/observability_*/**/*.log]   # don't ingest your own logs
+  exclude:
+    - /var/log/pods/observability_*/**/*.log   # don't ingest your own logs
+    - /var/log/pods/shop_*/{gateway,orders,payments,inventory,loadgen}/*.log   # already sent over OTLP
   start_at: end
   operators:
     - type: container      # parses the CRI format and recovers names from the file PATH
       id: container-parser
 ```
 
-That `exclude` matters: without it the collector reads its own logs, which it then logs about, which it then reads. Verified result — full k8s metadata *and* `trace_id`, so the golden path works unchanged:
+That `exclude` matters: without it the collector reads its own logs, which it then logs about, which it then reads. The second line matters too: the five app services already send their logs over OTLP, so reading their stdout as well would store every line twice. `file_log` is for everything without an SDK — here, postgres, redis and the cluster's own pods.
+
+App logs, arriving over OTLP and enriched by `k8s_attributes` — full k8s metadata *and* `trace_id`, so the golden path works unchanged:
 
 ```text
   line: order placed

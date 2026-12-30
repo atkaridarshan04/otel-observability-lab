@@ -48,7 +48,11 @@ spec:
       # recovers the pod/namespace/container names from the file PATH.
       file_log:
         include: [/var/log/pods/*/*/*.log]
-        exclude: [/var/log/pods/observability_*/**/*.log]   # don't ingest our own logs
+        exclude:
+          - /var/log/pods/observability_*/**/*.log   # don't ingest our own logs
+          # These already send their logs over OTLP. Reading stdout too would
+          # store every line twice. postgres and redis have no SDK, so they stay.
+          - /var/log/pods/shop_*/{gateway,orders,payments,inventory,loadgen}/*.log
         include_file_path: true
         include_file_name: false
         start_at: end
@@ -182,11 +186,13 @@ spec:
           span:
             - 'IsMatch(span.name, ".* http (send|receive)$")'
             - 'span.attributes["http.target"] == "/health"'
+            - 'span.attributes["http.route"] == "/health"'
 
       transform/scrub:
         error_mode: ignore
         trace_statements:
           - set(span.attributes["customer.email"], "[redacted]") where span.attributes["customer.email"] != nil
+          - set(span.attributes["deployment.region"], "eu-west-1")
         log_statements:
           - set(log.attributes["customer.email"], "[redacted]") where log.attributes["customer.email"] != nil
 
@@ -202,6 +208,9 @@ spec:
           - name: keep-slow
             type: latency
             latency: { threshold_ms: 300 }
+          - name: keep-enterprise
+            type: string_attribute
+            string_attribute: { key: customer.tier, values: [enterprise] }
           - name: baseline
             type: probabilistic
             probabilistic: { sampling_percentage: 20 }
@@ -218,6 +227,7 @@ spec:
         dimensions:
           - { name: http.method }
           - { name: http.status_code }
+          - { name: customer.tier }
           - { name: k8s.deployment.name }
         exemplars: { enabled: true }
         metrics_flush_interval: 15s
