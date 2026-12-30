@@ -104,6 +104,13 @@ The `UPDATE` itself took **1.5ms**. Postgres was idle for the whole 28 seconds. 
 
 **That gap exists in exactly one place: the trace.** This is the single best argument for distributed tracing in this entire course. No metric has it, because nothing is happening — the request is waiting, and waiting is not an event anyone thought to instrument.
 
+<details open>
+<summary>Animation: the queue behind that gap (click to hide)</summary>
+
+![Requests queue inside inventory for a single Postgres connection. After 5 seconds orders gives up, but the abandoned requests stay in the queue and still take their turn. Below, the captured trace: 28.3 seconds pass between the Redis GET and the first Postgres query, with no span in between.](img/pool-exhaustion.svg)
+
+</details>
+
 **A second lesson from the same trace:**
 
 ```text

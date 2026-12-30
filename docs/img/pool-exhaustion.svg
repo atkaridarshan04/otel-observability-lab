@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="376" viewBox="0 0 760 376" role="img" aria-labelledby="t d">
+<title id="t">Pool exhaustion: everyone waits for one connection</title>
+<desc id="d">Requests queue inside inventory for a single Postgres connection. After 5 seconds orders gives up, but the abandoned requests stay in the queue and still take their turn. In the captured trace, 28.3 seconds pass between the Redis GET and the first Postgres query, with no span in between.</desc>
+<style>
+  .bg{fill:#fff;stroke:#d1d9e0}.box{fill:#f6f8fa;stroke:#818b98}.t{fill:#1f2328}.m{fill:#59636e}.live{fill:#0969da}.gone{fill:#fff;stroke:#59636e;stroke-width:2}.bad{fill:#cf222e}.good{fill:#1a7f37}.ln{stroke:#818b98;fill:none}.badln{stroke:#cf222e;fill:none}.gap{fill:#cf222e;fill-opacity:.12;stroke:#cf222e;stroke-dasharray:5 4}
+  @media (prefers-color-scheme:dark){.bg{fill:#0d1117;stroke:#3d444d}.box{fill:#151b23;stroke:#656c76}.t{fill:#f0f6fc}.m{fill:#9198a1}.live{fill:#4493f8}.gone{fill:#0d1117;stroke:#9198a1}.bad{fill:#ff7b72}.good{fill:#3fb950}.badln{stroke:#ff7b72}.gap{fill:#ff7b72;fill-opacity:.15;stroke:#ff7b72}}
+  text{font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}.h{font-size:17px;font-weight:600}.b{font-weight:600}
+  .x{opacity:0}
+  @media (prefers-reduced-motion:no-preference){
+    .step,.conn,.in,.cross,.x{animation:step 1.8s ease-in-out infinite}
+    .conn{animation-name:conn}.in{animation-name:in}.cross{animation-name:cross}.x{animation-name:out}
+  }
+  @keyframes step{0%{transform:translateX(-40px)}25%,to{transform:none}}
+  @keyframes conn{0%{transform:translateX(-80px)}25%,to{transform:none}}
+  @keyframes in{0%{transform:translateX(-30px);opacity:0}25%,to{transform:none;opacity:1}}
+  @keyframes cross{0%{transform:translateX(-40px);opacity:1}25%,to{transform:none;opacity:0}}
+  @keyframes out{0%{transform:translateX(-120px);opacity:1}25%,to{transform:none;opacity:0}}
+  .x0{opacity:0}
+</style>
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 8 4 0 8z" class="m"/></marker></defs>
+<rect class="bg" x=".5" y=".5" width="759" height="375" rx="8"/>
+<text class="t h" x="24" y="34">Pool exhaustion: everyone waits for one connection</text>
+<rect class="box" x="24" y="56" width="560" height="132" rx="6"/><text class="t b" x="36" y="78">inventory</text>
+<path class="badln" d="M240 88V168" stroke-width="2"/>
+<text class="m" x="60" y="164">waited under 5 s</text><text class="bad" x="248" y="164">orders gave up at 5 s</text>
+<rect class="bg" x="432" y="100" width="56" height="56" rx="6" style="stroke-width:2"/><text class="t b" x="460" y="90" text-anchor="middle">1 connection</text>
+<text class="m" x="460" y="178" text-anchor="middle">held 300 ms each</text>
+<path class="ln" d="M496 128H640" marker-end="url(#a)"/><rect class="box" x="644" y="100" width="92" height="56" rx="6"/><text class="t b" x="690" y="124" text-anchor="middle">Postgres</text><text class="m" x="690" y="143" text-anchor="middle">looks idle</text>
+<circle class="live in" cx="60" cy="128" r="11"/><circle class="live step" cx="100" cy="128" r="11"/><circle class="live step" cx="140" cy="128" r="11"/><circle class="live step" cx="180" cy="128" r="11"/><circle class="live step" cx="220" cy="128" r="11"/>
+<circle class="gone step" cx="260" cy="128" r="11"/><circle class="gone step" cx="300" cy="128" r="11"/><circle class="gone step" cx="340" cy="128" r="11"/><circle class="gone step" cx="380" cy="128" r="11"/><circle class="live cross x0" cx="260" cy="128" r="11"/>
+<circle class="gone conn" cx="460" cy="128" r="11"/><circle class="gone x" cx="580" cy="128" r="11"/>
+<text class="t b" x="24" y="226">The same wait in one captured trace</text>
+<text class="m" x="24" y="258">orders</text><rect class="live" x="130" y="244" width="102.5" height="20" rx="3"/><text class="bad" x="240" y="259">times out at 5 s, but inventory keeps going</text>
+<text class="m" x="24" y="293">inventory</text><rect class="gap" x="130" y="278" width="580" height="22" rx="3"/><text class="t" x="420" y="294" text-anchor="middle">28.3 s with no span at all: this gap is the evidence</text>
+<rect class="good" x="128" y="274" width="4" height="30"/><rect class="good" x="708" y="274" width="4" height="30"/><text class="good" x="126" y="322">Redis GET, 0.3 ms</text><text class="good" x="714" y="322" text-anchor="end">first query, 1.5 ms</text>
+<circle class="live" cx="32" cy="350" r="7"/><text class="m" x="46" y="355">request someone is waiting for</text><circle class="gone" cx="282" cy="350" r="7"/><text class="m" x="296" y="355">abandoned, still queued</text><text class="m" x="736" y="355" text-anchor="end">queue slowed 6x, not to scale</text>
+</svg>
