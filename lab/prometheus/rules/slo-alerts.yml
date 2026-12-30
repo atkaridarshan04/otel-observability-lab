@@ -38,9 +38,9 @@ groups:
     rules:
       - alert: CheckoutErrorBudgetBurnFast
         expr: |
-          slo:checkout_availability:error_ratio1h > (14.4 * 0.005)
+          slo:checkout_availability:error_ratio1h > (14.4 * slo:checkout_availability:budget)
           and
-          slo:checkout_availability:error_ratio5m > (14.4 * 0.005)
+          slo:checkout_availability:error_ratio5m > (14.4 * slo:checkout_availability:budget)
         for: 2m
         labels:
           severity: page
@@ -58,9 +58,9 @@ groups:
 
       - alert: CheckoutErrorBudgetBurnSlow
         expr: |
-          slo:checkout_availability:error_ratio6h > (6 * 0.005)
+          slo:checkout_availability:error_ratio6h > (6 * slo:checkout_availability:budget)
           and
-          slo:checkout_availability:error_ratio30m > (6 * 0.005)
+          slo:checkout_availability:error_ratio30m > (6 * slo:checkout_availability:budget)
         for: 15m
         labels:
           severity: page
@@ -77,9 +77,9 @@ groups:
 
       - alert: CheckoutLatencyBudgetBurnFast
         expr: |
-          slo:checkout_latency:bad_ratio1h > (14.4 * 0.01)
+          slo:checkout_latency:bad_ratio1h > (14.4 * slo:checkout_latency:budget)
           and
-          slo:checkout_latency:bad_ratio5m > (14.4 * 0.01)
+          slo:checkout_latency:bad_ratio5m > (14.4 * slo:checkout_latency:budget)
         for: 2m
         labels:
           severity: page
@@ -104,9 +104,9 @@ groups:
     rules:
       - alert: LabCheckoutErrorBudgetBurnFast
         expr: |
-          slo:checkout_availability:error_ratio5m > (14.4 * 0.005)
+          slo:checkout_availability:error_ratio5m > (14.4 * slo:checkout_availability:budget)
           and
-          slo:checkout_availability:error_ratio1m > (14.4 * 0.005)
+          slo:checkout_availability:error_ratio1m > (14.4 * slo:checkout_availability:budget)
         for: 30s
         labels:
           severity: page
@@ -121,9 +121,9 @@ groups:
 
       - alert: LabCheckoutLatencyBudgetBurnFast
         expr: |
-          slo:checkout_latency:bad_ratio5m > (14.4 * 0.01)
+          slo:checkout_latency:bad_ratio5m > (14.4 * slo:checkout_latency:budget)
           and
-          slo:checkout_latency:bad_ratio1m > (14.4 * 0.01)
+          slo:checkout_latency:bad_ratio1m > (14.4 * slo:checkout_latency:budget)
         for: 30s
         labels:
           severity: page
@@ -142,14 +142,17 @@ groups:
   # A deploy that returns a cheerful 200 with an empty body, or rejects every
   # order for a bad-config reason, leaves every RED dashboard green. This is the
   # alert that catches it.
+  #
+  # `or vector(0)`: a process that has never placed an order has no
+  # orders_placed_total series at all, and an empty result is not == 0.
   # ---------------------------------------------------------------------------
   - name: business_symptoms
     rules:
       - alert: OrdersStopped
         expr: |
-          sum(rate(orders_placed_total[5m])) == 0
+          (sum(rate(orders_placed_total[5m])) or vector(0)) == 0
           and
-          sum(rate(http_server_duration_milliseconds_count{job="shop/gateway"}[5m])) > 0.2
+          sum(rate(http_server_duration_milliseconds_count{job="shop/gateway",http_target="/checkout"}[5m])) > 0.2
         for: 3m
         labels:
           severity: page
@@ -165,10 +168,12 @@ groups:
 
       - alert: OrderRejectionSpike
         expr: |
-          sum(rate(orders_rejected_total[5m])) / clamp_min(sum(rate(orders_placed_total[5m])) + sum(rate(orders_rejected_total[5m])), 0.001) > 0.25
+          sum(rate(orders_rejected_total[5m]))
+          / clamp_min((sum(rate(orders_placed_total[5m])) or vector(0)) + sum(rate(orders_rejected_total[5m])), 0.001) > 0.25
         for: 10m
         labels:
           severity: ticket
+          slo: checkout-availability
         annotations:
           summary: "More than 25% of orders are being rejected ({{ $value | humanizePercentage }})"
           description: >-

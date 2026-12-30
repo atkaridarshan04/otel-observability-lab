@@ -30,13 +30,16 @@ groups:
           dashboard: "http://localhost:3000/d/pipeline-health"
 
       - alert: TelemetryExportFailing
-        expr: sum by (exporter) (rate(otelcol_exporter_send_failed_spans[5m])) > 0
+        expr: |
+          sum by (exporter) (rate(otelcol_exporter_send_failed_spans[5m])) > 0
+          or sum by (exporter) (rate(otelcol_exporter_send_failed_log_records[5m])) > 0
+          or sum by (exporter) (rate(otelcol_exporter_send_failed_metric_points[5m])) > 0
         for: 5m
         labels:
           severity: ticket
           component: collector
         annotations:
-          summary: "Exporter {{ $labels.exporter }} is failing to deliver spans"
+          summary: "Exporter {{ $labels.exporter }} is failing to deliver telemetry"
           description: >-
             A persistent sending queue will retry, so this is a ticket rather than a page
             unless the queue also fills. Check the backend first.
@@ -44,13 +47,16 @@ groups:
           dashboard: "http://localhost:3000/d/pipeline-health"
 
       - alert: TelemetryQueueFilling
-        expr: max by (exporter) (otelcol_exporter_queue_size) > 1500
+        # A fraction, not a count: the two tiers have different queue sizes.
+        expr: |
+          max by (tier, exporter) (otelcol_exporter_queue_size)
+          / max by (tier, exporter) (otelcol_exporter_queue_capacity) > 0.75
         for: 5m
         labels:
           severity: page
           component: collector
         annotations:
-          summary: "Exporter queue for {{ $labels.exporter }} is filling ({{ $value }})"
+          summary: "Exporter queue for {{ $labels.exporter }} is {{ $value | humanizePercentage }} full ({{ $labels.tier }} tier)"
           description: >-
             The backend is accepting data more slowly than it arrives. When the queue
             hits its limit, data is discarded. This is the warning before the loss.

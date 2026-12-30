@@ -26,11 +26,9 @@ The cause-level data still gets collected. It is what you look at *after* the pa
 
 The error budget is the useful idea, because it converts an argument into arithmetic. "Should we ship the risky feature or spend the sprint on reliability?" stops being a matter of opinion: budget remaining, ship; budget spent, fix.
 
-The SLO targets are themselves recorded as series, so the dashboard, the alerts and the budget calculation all read one number and changing the SLO is a one-line edit:
+The budget is itself recorded as a series, so the dashboard, the alerts and the budget calculation all read one number and changing the SLO is a one-line edit:
 
 ```yaml
-- record: slo:checkout_availability:objective
-  expr: "0.995"
 - record: slo:checkout_availability:budget
   expr: "0.005"
 ```
@@ -44,7 +42,7 @@ sum(rate(http_server_duration_milliseconds_count{job="shop/gateway",http_status_
 
 `5..` and nothing else. The lab's live traffic includes a steady trickle of 402s and 403s, and **none of them burn error budget**. An SLI that counted them would page someone every time customers mistyped card numbers.
 
-`clamp_min` on the denominator avoids a divide-by-zero producing `NaN` at low traffic — a real source of phantom alerts at 4am when traffic drops.
+`clamp_min` on the denominator avoids a divide-by-zero producing `NaN` at low traffic — a real source of phantom alerts at 4am when traffic drops. It is not enough on its own: write the latency SLI as `(total - fast) / total`. The tempting `1 - fast / total` reads as "100% slow" when there is no traffic at all.
 
 ## Burn rate, and the multi-window pattern
 
@@ -65,9 +63,9 @@ The fix (Google SRE Workbook ch. 5) is to AND **two** windows:
 ```yaml
 - alert: CheckoutErrorBudgetBurnFast
   expr: |
-    slo:checkout_availability:error_ratio1h > (14.4 * 0.005)
+    slo:checkout_availability:error_ratio1h > (14.4 * slo:checkout_availability:budget)
     and
-    slo:checkout_availability:error_ratio5m > (14.4 * 0.005)
+    slo:checkout_availability:error_ratio5m > (14.4 * slo:checkout_availability:budget)
   for: 2m
   labels: {severity: page, slo: checkout-availability, window: 1h/5m}
 ```
@@ -197,6 +195,14 @@ curl -s localhost:9090/api/v1/label/le/values
 
 Always verify a recording rule actually produces a series. `health: ok` only means it did not error.
 
+**An empty result is not zero.** `OrdersStopped` once read `sum(rate(orders_placed_total[5m])) == 0`. A process that has never placed an order has no such series, so the sum is empty, `== 0` matches nothing, and the alert stays silent in exactly the outage it exists for. `(... or vector(0)) == 0` fixes it.
+
+Both traps are covered by tests that feed the rules made-up series. Run them after every rule change:
+
+```bash
+docker run --rm -v "$PWD/lab/prometheus:/p:ro" --entrypoint promtool prom/prometheus:v3.15.0 test rules /p/tests/rules_test.yml
+```
+
 **Rules evaluate on their own schedule.** More than once we queried a recorded series immediately after a change, saw nothing, and started debugging something that was fine. Recording rules run on `interval` (15s here), and alerts additionally wait out their `for:` duration in `PENDING`. Give it a cycle before concluding anything.
 
 ## Exercises
@@ -205,7 +211,7 @@ Always verify a recording rule actually produces a series. `health: ok` only mea
 2. **Watch the two windows diverge.** Open the SLO dashboard's multi-window panel during that exercise. The short line spikes and recovers; the long line lags. That gap is the whole design.
 3. **Break the SLI deliberately.** Change `5..` to `[45]..` in `slo-recording.yml` so 402s count, reload Prometheus, and watch the budget drain from ordinary declined cards.
 4. **Prove inhibition works.** Make `TelemetryDataLoss` fire (drop `memory_limiter` to `limit_percentage: 1`) and confirm the SLO alerts get suppressed in Alertmanager.
-5. **Trigger OrdersStopped.** Stop the `orders` service but leave the gateway running. Note that it pages for a reason no HTTP metric would reveal.
+5. **Trigger OrdersStopped.** Set `PAYMENTS_DECLINE_RATE=1.0` and `docker compose up -d payments`, so every card is declined. The page takes about 8 minutes. Note that the 5xx rate stays at zero the whole time: no HTTP error metric would reveal it.
 6. **Write one runbook.** Pick an alert and write what *you* would want to read at 3am. That is the real test of an alert's design.
 
 ---
