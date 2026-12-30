@@ -40,7 +40,6 @@ scenarios:
     env:
       PAYMENTS_LATENCY_MS: "700"
       PAYMENTS_LATENCY_JITTER_MS: "300"
-    restart: [payments]
     expect: [LabCheckoutLatencyBudgetBurnFast]
     look_for: >-
       Latency SLO burns while error rate stays flat at zero. In the trace, the
@@ -56,7 +55,6 @@ scenarios:
     env:
       PAYMENTS_LATENCY_MS: "6000"
       PAYMENTS_LATENCY_JITTER_MS: "500"
-    restart: [payments]
     expect: [LabCheckoutErrorBudgetBurnFast, LabCheckoutLatencyBudgetBurnFast]
     look_for: >-
       gateway 504/502 and orders 504, while payments' own metrics show 200s
@@ -70,7 +68,6 @@ scenarios:
       incident there is, and the baseline every other scenario is compared to.
     env:
       PAYMENTS_FAILURE_RATE: "0.4"
-    restart: [payments]
     expect: [LabCheckoutErrorBudgetBurnFast]
     look_for: >-
       Error budget burn, and tail sampling's keep-rate rising because every
@@ -92,18 +89,17 @@ scenarios:
   - name: slow-query
     title: A database query degrades
     story: >-
-      The inventory stock lookup starts taking 600ms, and the cache TTL is
-      short enough that misses are frequent. The classic bimodal latency
-      distribution: fast on a hit, slow on a miss, and an average that
-      describes neither.
+      Every inventory query starts taking 600ms, and the cache TTL is short
+      enough that misses are frequent. A hit runs one query and a miss runs
+      two: a bimodal latency distribution, and an average that describes
+      neither.
     env:
       INVENTORY_SLOW_QUERY_MS: "600"
       INVENTORY_CACHE_TTL_S: "2"
-    restart: [inventory]
     expect: [LabCheckoutLatencyBudgetBurnFast]
     look_for: >-
       Split the inventory latency by cache.hit in Tempo and you get two clean
-      populations. p50 may look acceptable while p99 is terrible.
+      populations, about 600ms and 1200ms.
 
   - name: pool-exhaustion
     title: Connection pool exhaustion
@@ -117,7 +113,6 @@ scenarios:
       INVENTORY_SLOW_QUERY_MS: "300"
       INVENTORY_CACHE_TTL_S: "1"
       LOADGEN_RPS: "18"
-    restart: [inventory, loadgen]
     expect: [LabCheckoutLatencyBudgetBurnFast, LabCheckoutErrorBudgetBurnFast]
     look_for: >-
       In-flight requests climbing while throughput stays flat - the signature of
@@ -135,7 +130,6 @@ scenarios:
       PAYMENTS_FAILURE_RATE: "0.4"
       ORDERS_RETRY_ATTEMPTS: "3"
       ORDERS_RETRY_BACKOFF_MS: "0"
-    restart: [orders, payments]
     expect: [LabCheckoutErrorBudgetBurnFast]
     look_for: >-
       Request rate INTO payments far exceeds the rate into the gateway. The
@@ -151,7 +145,6 @@ scenarios:
     env:
       ORDERS_LEAK_KB: "400"
       LOADGEN_RPS: "12"
-    restart: [orders, loadgen]
     expect: [LabCheckoutErrorBudgetBurnFast]
     look_for: >-
       Container memory climbing linearly with request count, then a restart.

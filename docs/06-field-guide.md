@@ -23,7 +23,7 @@ The fastest diagnosis is pattern recognition. The five signal columns distinguis
 | 4 | **Memory leak / OOM** | `memory-leak` | bursty | normal | normal | — | connection refused, process restarts |
 | 5 | **Downstream latency** | `downstream-latency` | none | **up** | up | flat | nowhere |
 | 6 | **Dependency down** | `dependency-down` | high | **fast** | fast | flat | connection-refused, no server span |
-| 7 | **Slow query** | `slow-query` | none | normal | **up** | mild | nowhere (bimodal) |
+| 7 | **Slow query** | `slow-query` | none | **up** | **up, about double p50** | mild | nowhere (bimodal) |
 | 8 | **Dependency failing** | `dependency-failing` | high | normal | normal | flat | at the failing service |
 
 The two most confusing rows are **cascading timeout** and **pool exhaustion**, because in both the service that is actually broken reports **zero errors**.
@@ -224,9 +224,16 @@ Learn these two shapes on sight — they call for completely different responses
 
 ## 7. Slow query (bimodal latency)
 
-**What broke:** inventory's stock lookup slowed to 600ms with a 2s cache TTL.
+**What broke:** every inventory query slowed to 600ms, with a 2s cache TTL.
 
-**The tell:** split inventory latency by `cache.hit` in Tempo and you get two clean, separate populations. p50 may look entirely acceptable while p99 is terrible — the Phase 1 `cache.hit` attribute exists precisely to make this one query possible.
+**The tell:** split inventory latency by `cache.hit` in Tempo and you get two clean, separate populations — the Phase 1 `cache.hit` attribute exists precisely to make this one query possible:
+
+```text
+  cache.hit = true     median  603 ms     one query  (the UPDATE)
+  cache.hit = false    median 1206 ms     two queries (SELECT, then UPDATE)
+```
+
+A cache hit is not fast here, only less slow: it skips the lookup, but every order still has to write. Checkout p50 rose from 75ms to about 700ms.
 
 ```traceql
 { resource.service.name = "inventory" && .cache.hit = false }
